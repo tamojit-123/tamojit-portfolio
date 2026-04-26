@@ -1,0 +1,146 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { FaBars, FaTimes } from 'react-icons/fa';
+
+const navLinks = [
+  { name: 'Home', href: '#hero' },
+  { name: 'About', href: '#about' },
+  { name: 'Skills', href: '#skills' },
+  { name: 'Projects', href: '#projects' },
+  { name: 'Experience', href: '#experience' },
+  { name: 'Education', href: '#education' },
+  { name: 'Testimonials', href: '#testimonials' },
+  { name: 'Contact', href: '#contact' },
+];
+
+interface NavbarProps {
+  logo: string;
+}
+
+export default function Navbar({ logo }: NavbarProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleNavClick = (href: string) => {
+    setIsOpen(false);
+    const element = document.querySelector(href);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  return (
+    <motion.nav
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? 'border-b border-white/8 bg-[rgba(4,8,22,0.82)] py-3 backdrop-blur-xl'
+          : 'bg-transparent py-5'
+      }`}
+      initial={{ y: -100 }}
+      animate={{ y: 0 }}
+      transition={{ duration: 0.5 }}
+    >
+      <div className="container-custom flex items-center justify-between">
+        <motion.a
+          href="#hero"
+          className="flex items-center gap-3"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/6 text-sm font-semibold text-white shadow-[0_0_30px_rgba(124,247,255,0.12)]">
+            TD
+          </span>
+          <span className="hidden text-sm font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:block">
+            {logo}
+          </span>
+        </motion.a>
+
+        <div className="hidden lg:flex items-center gap-2 rounded-full border border-white/8 bg-white/4 px-2 py-2 backdrop-blur-lg">
+          {navLinks.map((link) => (
+            <motion.a
+              key={link.name}
+              href={link.href}
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick(link.href);
+              }}
+              className="rounded-full px-4 py-2 text-sm text-[var(--text-secondary)] transition-colors hover:bg-white/4 hover:text-white"
+              whileHover={{ y: -2 }}
+            >
+              {link.name}
+            </motion.a>
+          ))}
+        </div>
+
+        <div className="hidden lg:block">
+          <a
+            href="#contact"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('#contact');
+            }}
+            className="btn-cyber"
+          >
+            Start a Project
+          </a>
+        </div>
+
+        <button
+          className="rounded-2xl border border-white/10 bg-white/5 p-3 text-[var(--text-primary)] lg:hidden"
+          onClick={() => setIsOpen(!isOpen)}
+          aria-label="Toggle menu"
+        >
+          {isOpen ? <FaTimes /> : <FaBars />}
+        </button>
+      </div>
+
+      <motion.div
+        className={`absolute left-0 right-0 top-full overflow-hidden border-b border-white/10 bg-[rgba(4,8,22,0.92)] backdrop-blur-xl lg:hidden ${
+          isOpen ? 'max-h-screen' : 'max-h-0'
+        }`}
+        initial={false}
+        animate={{ maxHeight: isOpen ? '100vh' : 0 }}
+        transition={{ duration: 0.3 }}
+      >
+        <div className="container-custom flex flex-col gap-2 py-4">
+          {navLinks.map((link, index) => (
+            <motion.a
+              key={link.name}
+              href={link.href}
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick(link.href);
+              }}
+              className="rounded-2xl px-4 py-3 text-[var(--text-secondary)] transition-all hover:bg-white/5 hover:text-white"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: isOpen ? 1 : 0, x: isOpen ? 0 : -20 }}
+              transition={{ delay: index * 0.05 }}
+            >
+              {link.name}
+            </motion.a>
+          ))}
+          <a
+            href="#contact"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('#contact');
+            }}
+            className="btn-cyber mt-2 text-center"
+          >
+            Start a Project
+          </a>
+        </div>
+      </motion.div>
+    </motion.nav>
+  );
+}

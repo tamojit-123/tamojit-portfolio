@@ -1,0 +1,305 @@
+{
+  "settings": {
+    "isSplash": false
+  },
+  "greeting": {
+    "title": "Tamojit Das",
+    "logo_name": "Tamojit Das",
+    "nickname": "Hi!",
+    "subTitle": "I'm a passionate frontend and backend Developer from India 🇮🇳 🚀 having an experience of building Web applications with JavaScript | Reactjs/Angular | Nodejs | SpringBoot and some other cool libraries and frameworks.",
+    "resumeLink": "https://drive.google.com/file/d/1L-3vfcvP9JGwsElKy6hRwC8YXYu9FEW7/view?usp=sharing",
+    "portfolio_repository": "https://github.com/tamojit-123/to-do-tracker"
+  },
+  "socialMediaLinks": [
+    {
+      "name": "Github",
+      "link": "https://github.com/tamojit-123",
+      "fontAwesomeIcon": "fa-github",
+      "backgroundColor": "#181717"
+    },
+    {
+      "name": "LinkedIn",
+      "link": "https://www.linkedin.com/in/tamojit-das-365b19118/",
+      "fontAwesomeIcon": "fa-linkedin-in",
+      "backgroundColor": "#0077B5"
+    },
+    {
+      "name": "YouTube",
+      "link": "https://www.youtube.com/channel/UCphDOBWR48-8Vg0VccrGJnw",
+      "fontAwesomeIcon": "fa-youtube",
+      "backgroundColor": "#FF0000"
+    },
+    {
+      "name": "Gmail",
+      "link": "mailto:tamo.das.97@gmail.com",
+      "fontAwesomeIcon": "fa-google",
+      "backgroundColor": "#D14836"
+    },
+    {
+      "name": "Twitter",
+      "link": "https://twitter.com/tamojitdas97",
+      "fontAwesomeIcon": "fa-twitter",
+      "backgroundColor": "#1DA1F4"
+    },
+    {
+      "name": "Facebook",
+      "link": "https://www.facebook.com/websplashed",
+      "fontAwesomeIcon": "fa-facebook-f",
+      "backgroundColor": "#1877F2"
+    },
+    {
+      "name": "Instagram",
+      "link": "https://www.instagram.com/web.splash/",
+      "fontAwesomeIcon": "fa-instagram",
+      "backgroundColor": "#E4405F"
+    }
+  ],
+  "about": {
+    "title": "About Me",
+    "description": "I'm a full-stack developer with a passion for creating beautiful, functional, and user-friendly digital experiences. With expertise in both frontend and backend technologies, I bring ideas to life through clean code and innovative solutions. I'm constantly learning and adapting to new technologies to stay at the forefront of web development.",
+    "avatar": "/images/avatar.png"
+  },
+  "skills": [
+    {
+      "title": "Frontend Development",
+      "fileName": "FrontendImg",
+      "skills": [
+        "⚡ Developing responsive single-page applications and responsive web applications using React.js, Angular, and Next.js",
+        "⚡ Building cross-platform mobile applications using React Native and Flutter",
+        "⚡ Creating complex GraphQL and REST API integrations with modern frontend frameworks"
+      ],
+      "softwareSkills": [
+        {
+          "skillName": "React.js",
+          "fontAwesomeClassname": "fa-react",
+          "style": { "color": "#61DAFB" }
+        },
+        {
+          "skillName": "Next.js",
+          "fontAwesomeClassname": "simple-icons:nextdotjs",
+          "style": { "color": "#000000" }
+        },
+        {
+          "skillName": "Angular",
+          "fontAwesomeClassname": "fa-angular",
+          "style": { "color": "#DD0031" }
+        },
+        {
+          "skillName": "TypeScript",
+          "fontAwesomeClassname": "fa-brands fa-js",
+          "style": { "color": "#3178C6" }
+        },
+        {
+          "skillName": "TailwindCSS",
+          "fontAwesomeClassname": "simple-icons:tailwindcss",
+          "style": { "color": "#38B2AC" }
+        }
+      ]
+    },
+    {
+      "title": "Backend Development",
+      "fileName": "BackendImg",
+      "skills": [
+        "⚡ Building RESTful APIs and microservices using Node.js, Express, and Spring Boot",
+        "⚡ Experience with database systems including MySQL, MongoDB, and PostgreSQL",
+        "⚡ Implementing authentication, authorization, and secure API endpoints"
+      ],
+      "softwareSkills": [
+        {
+          "skillName": "Node.js",
+          "fontAwesomeClassname": "fa-node-js",
+          "style": { "color": "#339933" }
+        },
+        {
+          "skillName": "Spring Boot",
+          "fontAwesomeClassname": "simple-icons:springboot",
+          "style": { "color": "#6DB33F" }
+        },
+        {
+          "skillName": "Python",
+          "fontAwesomeClassname": "fa-python",
+          "style": { "color": "#3776AB" }
+        },
+        {
+          "skillName": "MySQL",
+          "fontAwesomeClassname": "fa-database",
+          "style": { "color": "#00758F" }
+        },
+        {
+          "skillName": "MongoDB",
+          "fontAwesomeClassname": "fa-mongodb",
+          "style": { "color": "#47A248" }
+        }
+      ]
+    },
+    {
+      "title": "Cloud Infrastructure",
+      "fileName": "CloudInfraImg",
+      "skills": [
+        "⚡ Experience working on cloud platforms like Google Cloud",
+        "⚡ Hosting and maintaining websites on virtual machine instances along with integration of databases",
+        "⚡ Deploying deep learning models on cloud to use on mobile devices"
+      ],
+      "softwareSkills": [
+        {
+          "skillName": "GCP",
+          "fontAwesomeClassname": "simple-icons:googlecloud",
+          "style": { "color": "#4285F4" }
+        },
+        {
+          "skillName": "Firebase",
+          "fontAwesomeClassname": "simple-icons:firebase",
+          "style": { "color": "#FFCA28" }
+        },
+        {
+          "skillName": "AWS",
+          "fontAwesomeClassname": "fa-aws",
+          "style": { "color": "#FF9900" }
+        },
+        {
+          "skillName": "Docker",
+          "fontAwesomeClassname": "fa-docker",
+          "style": { "color": "#2496ED" }
+        }
+      ]
+    },
+    {
+      "title": "UI/UX Design",
+      "fileName": "DesignImg",
+      "skills": [
+        "⚡ Designing highly attractive user interface for mobile and web applications",
+        "⚡ Customizing logo designs and building logos from scratch",
+        "⚡ Creating the flow of application functionalities to optimize user experience"
+      ],
+      "softwareSkills": [
+        {
+          "skillName": "Figma",
+          "fontAwesomeClassname": "grommet-icons:figma",
+          "style": { "color": "#F24E1E" }
+        },
+        {
+          "skillName": "Adobe XD",
+          "fontAwesomeClassname": "fa-adobe",
+          "style": { "color": "#FF0000" }
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "To-Do Tracker",
+      "description": "A comprehensive task management application with real-time synchronization, collaborative features, and intelligent priority sorting. Built with modern web technologies for seamless cross-platform experience.",
+      "link": "https://github.com/tamojit-123/to-do-tracker",
+      "repository": "https://github.com/tamojit-123/to-do-tracker",
+      "technologies": ["React.js", "Node.js", "MongoDB", "Socket.io"],
+      "image": "/images/projects/todo-tracker.png"
+    },
+    {
+      "name": "E-Commerce Platform",
+      "description": "Full-featured e-commerce platform with shopping cart, payment integration, inventory management, and admin dashboard. Supports multiple vendors and real-time order tracking.",
+      "link": "#",
+      "repository": "#",
+      "technologies": ["Next.js", "TypeScript", "Stripe", "PostgreSQL", "Prisma"],
+      "image": "/images/projects/ecommerce.png"
+    },
+    {
+      "name": "Real-Time Chat Application",
+      "description": "WebSocket-based chat application with end-to-end encryption, file sharing, video calls, and group chat functionality. Deployed on cloud infrastructure for scalability.",
+      "link": "#",
+      "repository": "#",
+      "technologies": ["React", "Node.js", "Socket.io", "WebRTC", "Redis"],
+      "image": "/images/projects/chat-app.png"
+    },
+    {
+      "name": "AI Image Generator",
+      "description": "AI-powered image generation tool using stable diffusion models. Features include prompt engineering, style transfer, and batch processing with cloud deployment.",
+      "link": "#",
+      "repository": "#",
+      "technologies": ["Python", "React", "FastAPI", "Stable Diffusion", "GCP"],
+      "image": "/images/projects/ai-generator.png"
+    }
+  ],
+  "experience": [
+    {
+      "title": "Senior Full Stack Developer",
+      "company": "Tech Innovations Inc.",
+      "duration": "2022 - Present",
+      "description": [
+        "Led development of microservices architecture serving 1M+ daily active users",
+        "Implemented CI/CD pipelines reducing deployment time by 60%",
+        "Mentored junior developers and conducted code reviews",
+        "Architected real-time data synchronization system using WebSockets"
+      ],
+      "companyUrl": "#"
+    },
+    {
+      "title": "Full Stack Developer",
+      "company": "Digital Solutions Ltd.",
+      "duration": "2020 - 2022",
+      "description": [
+        "Developed and maintained multiple client projects using React and Node.js",
+        "Integrated third-party APIs including payment gateways and CRM systems",
+        "Optimized database queries improving application performance by 40%",
+        "Collaborated with design team to implement responsive UI components"
+      ],
+      "companyUrl": "#"
+    },
+    {
+      "title": "Frontend Developer",
+      "company": "StartUp Hub",
+      "duration": "2018 - 2020",
+      "description": [
+        "Built responsive web applications using Angular and React",
+        "Implemented state management using Redux and NgRx",
+        "Created reusable component libraries for internal use",
+        "Worked closely with UX designers to implement pixel-perfect designs"
+      ],
+      "companyUrl": "#"
+    }
+  ],
+  "education": [
+    {
+      "degree": "Bachelor of Technology in Computer Science",
+      "institution": "Indian Institute of Technology",
+      "duration": "2014 - 2018",
+      "description": "Specialized in Software Engineering and Artificial Intelligence. Graduated with First Class Honors.",
+      "logo": "/images/education/iit.png"
+    },
+    {
+      "degree": "Full Stack Web Development Certification",
+      "institution": "Meta (Coursera)",
+      "duration": "2021",
+      "description": "Professional certification covering React, Django, databases, and deployment strategies.",
+      "logo": "/images/education/meta.png"
+    }
+  ],
+  "testimonials": [
+    {
+      "name": "Rajesh Kumar",
+      "role": "CTO, Tech Innovations Inc.",
+      "image": "/images/testimonials/rajesh.png",
+      "text": "Tamojit is an exceptional developer who consistently delivers high-quality code. His ability to understand complex requirements and translate them into elegant solutions is remarkable. A true asset to any team."
+    },
+    {
+      "name": "Priya Sharma",
+      "role": "Product Manager, Digital Solutions",
+      "image": "/images/testimonials/priya.png",
+      "text": "Working with Tamojit was a pleasure. He not only understood the technical requirements but also contributed valuable insights to improve the user experience. His dedication to excellence is evident in every project."
+    },
+    {
+      "name": "Amit Patel",
+      "role": "Founder, StartUp Hub",
+      "image": "/images/testimonials/amit.png",
+      "text": "Tamojit's full-stack expertise helped us launch our MVP ahead of schedule. His problem-solving skills and attention to detail made him an invaluable team member during his tenure."
+    }
+  ],
+  "contact": {
+    "title": "Get In Touch",
+    "subtitle": "Let's Work Together",
+    "description": "I'm currently open to new opportunities and collaborations. Whether you have a project in mind or just want to say hi, feel free to reach out!",
+    "email": "tamo.das.97@gmail.com",
+    "phone": "+91 98765 43210",
+    "location": "India",
+    "availability": "Available for freelance work"
+  }
+}
