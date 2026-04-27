@@ -1,104 +1,169 @@
 'use client';
 
-import { Canvas } from '@react-three/fiber';
-import { Float, Stars } from '@react-three/drei';
-import { Suspense } from 'react';
-import { deterministicRange } from '@/lib/deterministic';
+import { useFrame } from '@react-three/fiber';
+import {
+  Float,
+  Stars,
+  Environment,
+  ContactShadows,
+  OrbitControls
+} from '@react-three/drei';
+import { Suspense, useRef, useMemo } from 'react';
+import * as THREE from 'three';
+import portfolioData from '@/data/portfolio.json';
 
-interface SkillsSceneProps {
-  skillCount: number;
+const { skills } = portfolioData;
+
+function SkillNode({
+  skillName,
+  color,
+  position,
+  index
+}: {
+  skillName: string;
+  color: string;
+  position: [number, number, number];
+  index: number;
+}) {
+  const meshRef = useRef<THREE.Mesh>(null);
+
+  const orbitRadius = 4 + Math.random() * 2;
+  const orbitSpeed = 0.2 + Math.random() * 0.3;
+
+  useFrame((state) => {
+    const time = state.clock.elapsedTime * orbitSpeed;
+    if (meshRef.current) {
+      meshRef.current.position.x = Math.cos(time + index) * orbitRadius;
+      meshRef.current.position.z = Math.sin(time + index) * orbitRadius;
+      meshRef.current.rotation.y += 0.01;
+    }
+  });
+
+  return (
+    <group>
+      <Float speed={2} rotationIntensity={2} floatIntensity={2}>
+        <mesh ref={meshRef} position={position}>
+          <sphereGeometry args={[0.25, 32, 32]} />
+          <meshPhysicalMaterial
+            color={color}
+            transmission={0.8}
+            thickness={0.5}
+            roughness={0.1}
+            metalness={0.2}
+            emissive={color}
+            emissiveIntensity={0.5}
+          />
+        </mesh>
+      </Float>
+      <mesh position={position} rotation={[Math.PI/2, 0, 0]}>
+        <torusGeometry args={[0.35, 0.01, 16, 100]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2} />
+      </mesh>
+    </group>
+  );
 }
 
-const CRYSTAL_COLORS = ['#00f5ff', '#bc13fe', '#ff006e', '#0066ff', '#4285F4', '#FFCA28'] as const;
+function HolographicCore() {
+  const coreRef = useRef<THREE.Mesh>(null);
 
-function SkillCrystal({ position, color }: { position: [number, number, number]; color: string }) {
+  useFrame((state) => {
+    if (coreRef.current) {
+      coreRef.current.rotation.y += 0.005;
+      coreRef.current.rotation.x += 0.002;
+    }
+  });
+
   return (
-    <Float
-      speed={1.5}
-      rotationIntensity={2}
-      floatIntensity={1}
-      position={position}
-    >
-      <mesh>
-        <octahedronGeometry args={[0.3, 0]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={2}
-          transparent
-          opacity={0.8}
+    <Float speed={3} rotationIntensity={1} floatIntensity={1}>
+      <mesh ref={coreRef}>
+        <torusKnotGeometry args={[1, 0.3, 100, 16]} />
+        <meshPhysicalMaterial
+          color="#00f5ff"
+          transmission={0.5}
+          roughness={0}
+          metalness={1}
+          emissive="#00f5ff"
+          emissiveIntensity={0.8}
         />
       </mesh>
     </Float>
   );
 }
 
-function SkillRing({ radius, color }: { radius: number; color: string }) {
-  return (
-    <mesh rotation={[Math.PI / 2, 0, 0]}>
-      <torusGeometry args={[radius, 0.015, 16, 100]} />
-      <meshStandardMaterial
-        color={color}
-        emissive={color}
-        emissiveIntensity={1.5}
-        transparent
-        opacity={0.6}
-      />
-    </mesh>
-  );
-}
+function ConnectionLines() {
+  const points = useMemo(() => {
+    const nodes: THREE.Vector3[] = [];
+    const totalNodes = skills.reduce((acc, cat) => acc + cat.softwareSkills.length, 0);
 
-function SkillsOrbit({ skillCount }: { skillCount: number }) {
-  const crystalCount = Math.min(skillCount * 2, 20);
-  const crystals = Array.from({ length: crystalCount }, (_, index) => {
-    const angle = (index / crystalCount) * Math.PI * 2;
-    const radius = deterministicRange(index * 10 + skillCount + 1, 3, 5);
-
-    return {
-      position: [
-        Math.cos(angle) * radius,
-        deterministicRange(index * 10 + skillCount + 2, -1, 1),
-        Math.sin(angle) * radius,
-      ] as [number, number, number],
-      color: CRYSTAL_COLORS[index % CRYSTAL_COLORS.length],
-    };
-  });
+    for (let i = 0; i < totalNodes; i++) {
+      const angle = (i / totalNodes) * Math.PI * 2;
+      nodes.push(new THREE.Vector3(Math.cos(angle) * 4, 0, Math.sin(angle) * 4));
+    }
+    return nodes;
+  }, []);
 
   return (
     <group>
-      {/* Concentric Rings */}
-      <SkillRing radius={2.5} color="#00f5ff" />
-      <SkillRing radius={3.5} color="#bc13fe" />
-      <SkillRing radius={4.5} color="#ff006e" />
-
-      {/* Floating Crystals */}
-      {crystals.map((crystal, i) => (
-        <SkillCrystal
-          key={i}
-          position={crystal.position}
-          color={crystal.color}
-        />
-      ))}
+      {points.map((point, i) => {
+        const nextPoint = points[(i + 1) % points.length];
+        return (
+          <line key={i}>
+            <bufferGeometry attach="geometry">
+              <bufferAttribute
+                attach="attributes-position"
+                args={[new Float32Array([...point.toArray(), ...nextPoint.toArray()]), 3]}
+              />
+            </bufferGeometry>
+            <lineBasicMaterial attach="material" color="#00f5ff" transparent opacity={0.1} />
+          </line>
+        );
+      })}
     </group>
   );
 }
 
-export default function SkillsScene({ skillCount }: SkillsSceneProps) {
+export default function SkillsScene() {
+  const allSkills = useMemo(() => {
+    return skills.flatMap(cat =>
+      cat.softwareSkills.map(s => ({
+        name: s.skillName,
+        color: s.style.color
+      }))
+    );
+  }, []);
+
   return (
-    <div className="absolute inset-0 -z-10 opacity-30">
-      <Canvas
-        camera={{ position: [0, 0, 10], fov: 60 }}
-        gl={{ antialias: true, alpha: true }}
-        className="w-full h-full"
-      >
-        <Suspense fallback={null}>
-          <ambientLight intensity={0.3} />
-          <pointLight position={[5, 5, 5]} intensity={0.5} color="#00f5ff" />
-          <pointLight position={[-5, -5, -5]} intensity={0.5} color="#bc13fe" />
-          <Stars radius={50} depth={30} count={2000} factor={4} saturation={0} fade speed={1} />
-          <SkillsOrbit skillCount={skillCount} />
-        </Suspense>
-      </Canvas>
-    </div>
+    <>
+      <ambientLight intensity={0.3} />
+      <pointLight position={[10, 10, 10]} intensity={1} color="#00f5ff" />
+      <pointLight position={[-10, -10, -10]} intensity={1} color="#bc13fe" />
+      <Environment preset="city" />
+      <Stars radius={100} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
+      <HolographicCore />
+      {allSkills.map((skill, index) => {
+        const angle = (index / allSkills.length) * Math.PI * 2;
+        const x = Math.cos(angle) * 5;
+        const z = Math.sin(angle) * 5;
+        return (
+          <SkillNode
+            key={index}
+            index={index}
+            skillName={skill.name}
+            color={skill.color}
+            position={[x, 0, z]}
+          />
+        );
+      })}
+      <ConnectionLines />
+      <ContactShadows position={[0, -5, 0]} opacity={0.4} scale={20} blur={2} />
+      <OrbitControls
+        enableZoom={false}
+        enablePan={false}
+        autoRotate
+        autoRotateSpeed={0.4}
+        maxPolarAngle={Math.PI / 2.1}
+        minPolarAngle={Math.PI / 4}
+      />
+    </>
   );
 }

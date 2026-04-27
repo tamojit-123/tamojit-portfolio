@@ -1,24 +1,56 @@
 'use client';
 
-import { Canvas } from '@react-three/fiber';
-import { Float, Stars } from '@react-three/drei';
-import { Suspense } from 'react';
-import { deterministicRange, deterministicUnit } from '@/lib/deterministic';
+import { useFrame } from '@react-three/fiber';
+import { Float, Stars, Environment, ContactShadows, OrbitControls } from '@react-three/drei';
+import { Suspense, useRef, useMemo } from 'react';
+import * as THREE from 'three';
+import portfolioData from '@/data/portfolio.json';
 
-const STREAM_COLORS = ['#00f5ff', '#bc13fe', '#ff006e'] as const;
+const { projects } = portfolioData;
 
-function HolographicCube({ position, color }: { position: [number, number, number]; color: string }) {
+function ProjectCrystal({
+  position,
+  color,
+  index
+}: {
+  position: [number, number, number];
+  color: string;
+  index: number
+}) {
+  const meshRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state) => {
+    if (meshRef.current) {
+      const time = state.clock.elapsedTime * 0.5;
+      meshRef.current.rotation.x = Math.sin(time + index) * 0.2;
+      meshRef.current.rotation.y = Math.cos(time + index) * 0.2;
+      meshRef.current.position.y += Math.sin(time * 2 + index) * 0.002;
+    }
+  });
+
   return (
-    <Float speed={2} rotationIntensity={3} floatIntensity={2} position={position}>
-      <mesh>
-        <boxGeometry args={[0.8, 0.8, 0.8]} />
+    <Float speed={2} rotationIntensity={2} floatIntensity={1} position={position}>
+      <mesh ref={meshRef}>
+        <boxGeometry args={[0.7, 0.7, 0.7]} />
+        <meshPhysicalMaterial
+          color={color}
+          transmission={0.6}
+          thickness={0.5}
+          roughness={0.1}
+          metalness={0.4}
+          emissive={color}
+          emissiveIntensity={0.5}
+        />
+      </mesh>
+      <mesh position={position}>
+        <boxGeometry args={[0.72, 0.72, 0.72]} />
         <meshStandardMaterial
           color={color}
-          emissive={color}
-          emissiveIntensity={1}
+          wireframe
           transparent
           opacity={0.3}
-          wireframe
+          emissive={color}
+          emissiveIntensity={2}
         />
       </mesh>
     </Float>
@@ -26,24 +58,28 @@ function HolographicCube({ position, color }: { position: [number, number, numbe
 }
 
 function DataStream() {
-  const particles = Array.from({ length: 50 }, (_, index) => ({
-    position: [
-      deterministicRange(index * 10 + 1, -5, 5),
-      deterministicRange(index * 10 + 2, -2, 2),
-      deterministicRange(index * 10 + 3, -2.5, 2.5),
-    ] as [number, number, number],
-    color: STREAM_COLORS[Math.floor(deterministicUnit(index * 10 + 4) * STREAM_COLORS.length)],
-  }));
+  const particles = useMemo(() => {
+    return Array.from({ length: 60 }, (_, index) => ({
+      position: [
+        (Math.random() - 0.5) * 10,
+        (Math.random() - 0.5) * 6,
+        (Math.random() - 0.5) * 5,
+      ] as [number, number, number],
+      color: ['#00f5ff', '#bc13fe', '#ff006e'][Math.floor(Math.random() * 3)],
+      speed: 0.02 + Math.random() * 0.05,
+      offset: Math.random() * Math.PI * 2,
+    }));
+  }, []);
 
   return (
     <group>
-      {particles.map((particle, i) => (
-        <mesh key={i} position={particle.position}>
-          <sphereGeometry args={[0.03, 8, 8]} />
+      {particles.map((p, i) => (
+        <mesh key={i} position={p.position}>
+          <sphereGeometry args={[0.02, 8, 8]} />
           <meshStandardMaterial
-            color={particle.color}
-            emissive={particle.color}
-            emissiveIntensity={2}
+            color={p.color}
+            emissive={p.color}
+            emissiveIntensity={3}
           />
         </mesh>
       ))}
@@ -51,42 +87,45 @@ function DataStream() {
   );
 }
 
-function ProjectGrid() {
-  const cubes = [
-    { position: [-3, 1, -2] as [number, number, number], color: '#00f5ff' },
-    { position: [0, -1, -3] as [number, number, number], color: '#bc13fe' },
-    { position: [3, 1, -2] as [number, number, number], color: '#ff006e' },
-    { position: [-2, -2, -4] as [number, number, number], color: '#0066ff' },
-    { position: [2, -2, -4] as [number, number, number], color: '#4285F4' },
-  ];
-
-  return (
-    <group>
-      {cubes.map((cube, i) => (
-        <HolographicCube key={i} position={cube.position} color={cube.color} />
-      ))}
-    </group>
-  );
-}
-
 export default function ProjectScene() {
+  const projectCrystals = useMemo(() => {
+    return projects.map((project, i) => {
+      const x = (i % 3) * 2.5 - 2.5;
+      const z = Math.floor(i / 3) * -2.5;
+      const colors = ['#00f5ff', '#bc13fe', '#ff006e', '#0066ff', '#4285F4'];
+      return {
+        position: [x, 0, z] as [number, number, number],
+        color: colors[i % colors.length],
+        index: i,
+      };
+    });
+  }, []);
+
   return (
-    <div className="absolute inset-0 -z-10 opacity-20">
-      <Canvas
-        camera={{ position: [0, 0, 6], fov: 70 }}
-        gl={{ antialias: true, alpha: true }}
-        className="w-full h-full"
-      >
-        <Suspense fallback={null}>
-          <ambientLight intensity={0.2} />
-          <pointLight position={[5, 5, 5]} intensity={0.8} color="#00f5ff" />
-          <pointLight position={[-5, 5, 5]} intensity={0.8} color="#bc13fe" />
-          <pointLight position={[0, -5, 5]} intensity={0.5} color="#ff006e" />
-          <Stars radius={50} depth={30} count={3000} factor={4} saturation={0} fade speed={1} />
-          <ProjectGrid />
-          <DataStream />
-        </Suspense>
-      </Canvas>
-    </div>
+    <>
+      <ambientLight intensity={0.3} />
+      <pointLight position={[5, 5, 5]} intensity={1} color="#00f5ff" />
+      <pointLight position={[-5, 5, 5]} intensity={1} color="#bc13fe" />
+      <Environment preset="city" />
+      <Stars radius={50} depth={30} count={2000} factor={4} saturation={0} fade speed={1} />
+      {projectCrystals.map((crystal, i) => (
+        <ProjectCrystal
+          key={i}
+          position={crystal.position}
+          color={crystal.color}
+          index={crystal.index}
+        />
+      ))}
+      <DataStream />
+      <ContactShadows position={[0, -2, 0]} opacity={0.3} scale={15} blur={2} />
+      <OrbitControls
+        enableZoom={false}
+        enablePan={false}
+        autoRotate
+        autoRotateSpeed={0.3}
+        maxPolarAngle={Math.PI / 2.1}
+        minPolarAngle={Math.PI / 4}
+      />
+    </>
   );
 }

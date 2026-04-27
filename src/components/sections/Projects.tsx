@@ -16,8 +16,6 @@ export default function Projects({ data }: ProjectsProps) {
 
   return (
     <section id="projects" className="section-shell overflow-hidden">
-      <ProjectScene />
-
       <div className="container-custom relative z-10">
         <div className="section-header">
           <span className="eyebrow">Selected Work</span>

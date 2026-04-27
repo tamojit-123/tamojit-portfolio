@@ -32,8 +32,7 @@ export default function Hero({ data }: HeroProps) {
 
   return (
     <section id="hero" className="relative flex min-h-screen items-center overflow-hidden pt-28">
-      <HeroScene />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(124,247,255,0.08),transparent_32%),linear-gradient(180deg,transparent,rgba(5,7,16,0.7))] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,245,255,0.15),transparent_50%),linear-gradient(180deg,transparent,rgba(5,7,16,0.9))] pointer-events-none" />
       <div className="absolute inset-x-0 bottom-0 h-40 cyber-grid opacity-25 pointer-events-none" />
 
       <div className="container-custom relative z-10 grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">

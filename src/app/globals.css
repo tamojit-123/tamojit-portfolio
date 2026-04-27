@@ -36,6 +36,7 @@ body {
     radial-gradient(circle at top right, rgba(139, 92, 246, 0.18), transparent 34%),
     radial-gradient(circle at bottom center, rgba(255, 77, 166, 0.12), transparent 28%),
     linear-gradient(180deg, #040611 0%, #070b19 45%, #050710 100%);
+  background-color: #050710;
   color: var(--text-primary);
   line-height: 1.6;
   overflow-x: hidden;

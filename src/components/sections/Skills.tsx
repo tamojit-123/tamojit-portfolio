@@ -37,8 +37,6 @@ export default function Skills({ data }: SkillsProps) {
 
   return (
     <section id="skills" className="section-shell overflow-hidden">
-      <SkillsScene skillCount={totalSkills} />
-
       <div className="container-custom relative z-10">
         <div className="section-header">
           <span className="eyebrow">Capabilities</span>

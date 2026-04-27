@@ -1,150 +1,164 @@
 'use client';
 
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Sphere, MeshDistortMaterial, Float, Stars } from '@react-three/drei';
-import { Suspense } from 'react';
-import { deterministicRange, deterministicUnit } from '@/lib/deterministic';
+import { useFrame } from '@react-three/fiber';
+import {
+  Sphere,
+  MeshDistortMaterial,
+  Float,
+  Stars,
+  Text,
+  PerspectiveCamera,
+  Environment,
+  ContactShadows,
+  OrbitControls
+} from '@react-three/drei';
+import { useRef, useMemo } from 'react';
+import * as THREE from 'three';
+import portfolioData from '@/data/portfolio.json';
 
-const PARTICLE_COLORS = ['#00f5ff', '#bc13fe', '#ff006e'] as const;
+const { skills } = portfolioData;
 
-function AnimatedSphere() {
+function CentralCore() {
+  const coreRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state) => {
+    if (coreRef.current) {
+      coreRef.current.rotation.x += 0.005;
+      coreRef.current.rotation.y += 0.005;
+    }
+  });
+
   return (
-    <Float speed={2} rotationIntensity={1.5} floatIntensity={2}>
-      <Sphere args={[1, 100, 200]} scale={2.2}>
+    <Float speed={2} rotationIntensity={1} floatIntensity={1}>
+      <mesh ref={coreRef}>
+        <icosahedronGeometry args={[1.5, 15]} />
         <MeshDistortMaterial
           color="#00f5ff"
-          attach="material"
-          distort={0.4}
-          speed={2}
-          roughness={0.2}
-          metalness={0.8}
+          speed={3}
+          distort={0.3}
+          roughness={0}
+          metalness={1}
+          emissive="#00f5ff"
+          emissiveIntensity={0.5}
         />
-      </Sphere>
+      </mesh>
     </Float>
   );
 }
 
-function FloatingRings() {
+function SkillNode({
+  skill,
+  position,
+  color,
+  index
+}: {
+  skill: any;
+  position: [number, number, number];
+  color: string;
+  index: number
+}) {
+  const meshRef = useRef<THREE.Mesh>(null);
+
+  const orbitRadius = 4 + Math.random() * 2;
+  const orbitSpeed = 0.2 + Math.random() * 0.3;
+
+  useFrame((state) => {
+    const time = state.clock.elapsedTime * orbitSpeed;
+    if (meshRef.current) {
+      meshRef.current.position.x = Math.cos(time + index) * orbitRadius;
+      meshRef.current.position.z = Math.sin(time + index) * orbitRadius;
+      meshRef.current.rotation.y += 0.01;
+    }
+  });
+
   return (
     <group>
-      <Float speed={1.5} rotationIntensity={2} floatIntensity={1}>
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-          <torusGeometry args={[3, 0.02, 16, 100]} />
-          <meshStandardMaterial color="#bc13fe" emissive="#bc13fe" emissiveIntensity={2} />
+      <Float speed={2} rotationIntensity={2} floatIntensity={2}>
+        <mesh ref={meshRef} position={position}>
+          <sphereGeometry args={[0.3, 32, 32]} />
+          <meshPhysicalMaterial
+            color={color}
+            transmission={0.7}
+            thickness={0.5}
+            roughness={0.1}
+            metalness={0.1}
+            emissive={color}
+            emissiveIntensity={0.5}
+          />
         </mesh>
       </Float>
-      <Float speed={1} rotationIntensity={3} floatIntensity={1.5}>
-        <mesh rotation={[Math.PI / 2.5, 0, 0]} position={[0, 0, 0]}>
-          <torusGeometry args={[3.5, 0.02, 16, 100]} />
-          <meshStandardMaterial color="#ff006e" emissive="#ff006e" emissiveIntensity={2} />
-        </mesh>
-      </Float>
-      <Float speed={2} rotationIntensity={1} floatIntensity={2}>
-        <mesh rotation={[Math.PI / 3, 0, 0]} position={[0, 0, 0]}>
-          <torusGeometry args={[2.5, 0.02, 16, 100]} />
-          <meshStandardMaterial color="#0066ff" emissive="#0066ff" emissiveIntensity={2} />
-        </mesh>
-      </Float>
+      <mesh position={position} rotation={[Math.PI/2, 0, 0]}>
+        <torusGeometry args={[0.4, 0.01, 16, 100]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2} />
+      </mesh>
     </group>
   );
 }
 
-function FloatingParticles() {
-  const particles = Array.from({ length: 200 }, (_, index) => ({
-    position: [
-      deterministicRange(index * 10 + 1, -7.5, 7.5),
-      deterministicRange(index * 10 + 2, -7.5, 7.5),
-      deterministicRange(index * 10 + 3, -7.5, 7.5),
-    ] as [number, number, number],
-    scale: deterministicRange(index * 10 + 4, 0.01, 0.03),
-    color: PARTICLE_COLORS[Math.floor(deterministicUnit(index * 10 + 5) * PARTICLE_COLORS.length)],
-    speed: deterministicRange(index * 10 + 6, 1, 3),
-  }));
+function NeuralConnections() {
+  const points = useMemo(() => {
+    return skills.map((_, i) => {
+      const angle = (i / skills.length) * Math.PI * 2;
+      return new THREE.Vector3(Math.cos(angle) * 4, 0, Math.sin(angle) * 4);
+    });
+  }, []);
 
   return (
     <group>
-      {particles.map((particle, i) => (
-        <Float key={i} speed={particle.speed} rotationIntensity={1} floatIntensity={1}>
-          <mesh position={particle.position} scale={particle.scale}>
-            <octahedronGeometry />
-            <meshStandardMaterial
-              color={particle.color}
-              emissive={particle.color}
-              emissiveIntensity={2}
-            />
-          </mesh>
-        </Float>
-      ))}
-    </group>
-  );
-}
-
-function GeometricShapes() {
-  return (
-    <group>
-      <Float speed={1.5} rotationIntensity={2} floatIntensity={1.5} position={[4, 2, -3]}>
-        <mesh>
-          <icosahedronGeometry args={[0.5, 0]} />
-          <meshStandardMaterial color="#00f5ff" emissive="#00f5ff" emissiveIntensity={2} wireframe />
-        </mesh>
-      </Float>
-      <Float speed={2} rotationIntensity={3} floatIntensity={2} position={[-4, -2, -2]}>
-        <mesh>
-          <octahedronGeometry args={[0.4, 0]} />
-          <meshStandardMaterial color="#bc13fe" emissive="#bc13fe" emissiveIntensity={2} wireframe />
-        </mesh>
-      </Float>
-      <Float speed={1} rotationIntensity={1} floatIntensity={1} position={[3, -3, -4]}>
-        <mesh>
-          <tetrahedronGeometry args={[0.5, 0]} />
-          <meshStandardMaterial color="#ff006e" emissive="#ff006e" emissiveIntensity={2} wireframe />
-        </mesh>
-      </Float>
-      <Float speed={1.5} rotationIntensity={2} floatIntensity={1.5} position={[-3, 3, -3]}>
-        <mesh>
-          <dodecahedronGeometry args={[0.4, 0]} />
-          <meshStandardMaterial color="#0066ff" emissive="#0066ff" emissiveIntensity={2} wireframe />
-        </mesh>
-      </Float>
+      {points.map((point, i) => {
+        const nextPoint = points[(i + 1) % points.length];
+        return (
+          <line key={i}>
+            <bufferGeometry attach="geometry">
+              <bufferAttribute
+                attach="attributes-position"
+                args={[new Float32Array([...point.toArray(), ...nextPoint.toArray()]), 3]}
+              />
+            </bufferGeometry>
+            <lineBasicMaterial attach="material" color="#00f5ff" transparent opacity={0.2} />
+          </line>
+        );
+      })}
     </group>
   );
 }
 
 export default function HeroScene() {
   return (
-    <div className="absolute inset-0 -z-10">
-      <Canvas
-        camera={{ position: [0, 0, 8], fov: 75 }}
-        gl={{ antialias: true, alpha: true }}
-        className="w-full h-full"
-      >
-        <Suspense fallback={null}>
-          {/* Lighting */}
-          <ambientLight intensity={0.2} />
-          <pointLight position={[10, 10, 10]} intensity={1} color="#00f5ff" />
-          <pointLight position={[-10, -10, -10]} intensity={1} color="#bc13fe" />
-          <pointLight position={[0, 0, 10]} intensity={0.5} color="#ff006e" />
-
-          {/* Background Stars */}
-          <Stars radius={100} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
-
-          {/* Main 3D Elements */}
-          <AnimatedSphere />
-          <FloatingRings />
-          <FloatingParticles />
-          <GeometricShapes />
-
-          {/* Camera Controls */}
-          <OrbitControls
-            enableZoom={false}
-            enablePan={false}
-            autoRotate
-            autoRotateSpeed={0.5}
-            maxPolarAngle={Math.PI / 1.5}
-            minPolarAngle={Math.PI / 3}
+    <>
+      <PerspectiveCamera makeDefault position={[0, 2, 10]} />
+      <ambientLight intensity={0.3} />
+      <pointLight position={[10, 10, 10]} intensity={1.5} color="#00f5ff" />
+      <pointLight position={[-10, -10, -10]} intensity={1} color="#bc13fe" />
+      <spotLight position={[0, 10, 0]} angle={0.3} penumbra={1} intensity={2} castShadow />
+      <Environment preset="city" />
+      <Stars radius={100} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
+      <CentralCore />
+      {skills.map((skill, index) => {
+        const angle = (index / skills.length) * Math.PI * 2;
+        const x = Math.cos(angle) * 5;
+        const z = Math.sin(angle) * 5;
+        const color = skill.softwareSkills[0]?.style?.color || '#00f5ff';
+        return (
+          <SkillNode
+            key={index}
+            index={index}
+            skill={skill}
+            position={[x, 0, z]}
+            color={color}
           />
-        </Suspense>
-      </Canvas>
-    </div>
+        );
+      })}
+      <NeuralConnections />
+      <ContactShadows position={[0, -4, 0]} opacity={0.4} scale={20} blur={2} far={4.5} />
+      <OrbitControls
+        enableZoom={false}
+        enablePan={false}
+        autoRotate
+        autoRotateSpeed={0.5}
+        maxPolarAngle={Math.PI / 1.5}
+        minPolarAngle={Math.PI / 3}
+      />
+    </>
   );
 }
