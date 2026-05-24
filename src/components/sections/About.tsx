@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import type { PortfolioData } from '@/types/portfolio';
 
 interface AboutProps {
@@ -48,8 +49,15 @@ export default function About({ data }: AboutProps) {
                 <div className="absolute inset-[25%] rounded-[1.7rem] border border-dashed border-white/10" />
                 <div className="absolute inset-[34%] flex items-center justify-center rounded-[2rem] border border-white/12 bg-[radial-gradient(circle,rgba(124,247,255,0.18),rgba(119,165,255,0.07)_55%,transparent)]">
                   <div className="text-center">
-                    <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">About Module</p>
-                    <p className="mt-4 text-6xl">👨‍💻</p>
+                    <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">About Me</p>
+                    <div className="mt-4 flex justify-center">
+                      <DotLottieReact
+                        src="/work%20from%20home.lottie"
+                        autoplay
+                        loop
+                        className="h-60 w-60"
+                      />
+                    </div>
                     <p className="mt-4 text-sm font-medium text-white">{about.title}</p>
                   </div>
                 </div>
