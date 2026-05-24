@@ -1,12 +1,10 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
+import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { FaCodeBranch, FaDownload, FaEnvelope, FaExternalLinkAlt, FaGithub, FaLayerGroup, FaLinkedin, FaTwitter } from 'react-icons/fa';
 import type { PortfolioData } from '@/types/portfolio';
 import { SiInstagram, SiFacebook, SiYoutube } from 'react-icons/si';
-
-const HeroScene = dynamic(() => import('../3d/HeroScene'), { ssr: false });
 
 interface HeroProps {
   data: PortfolioData;
@@ -101,32 +99,13 @@ export default function Hero({ data }: HeroProps) {
             </div>
           </div>
 
-          <div className="tech-orbit mt-8 h-[320px] p-8">
-            <div className="absolute left-[18%] top-[22%]">
-              <div className="rounded-2xl border border-white/10 bg-[rgba(9,15,32,0.84)] px-4 py-3 shadow-[0_0_40px_rgba(124,247,255,0.08)]">
-                <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">Primary Stack</p>
-                <p className="mt-2 text-sm font-medium text-white">Next.js • TypeScript • Node.js</p>
-              </div>
-            </div>
-            <div className="absolute bottom-[16%] right-[12%]">
-              <div className="rounded-2xl border border-white/10 bg-[rgba(9,15,32,0.84)] px-4 py-3">
-                <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">Design Focus</p>
-                <p className="mt-2 text-sm font-medium text-white">Motion systems and polished UX</p>
-              </div>
-            </div>
-            <div className="orbital-dot left-[16%] top-[18%]" />
-            <div className="orbital-dot right-[20%] top-[24%]" />
-            <div className="orbital-dot bottom-[22%] left-[26%]" />
-            <div className="orbital-dot bottom-[18%] right-[16%]" />
-            <div className="absolute inset-[22%] rounded-full border border-dashed border-white/10" />
-            <div className="absolute inset-[34%] flex items-center justify-center rounded-full border border-white/10 bg-[radial-gradient(circle,rgba(124,247,255,0.18),rgba(124,247,255,0.02)_60%,transparent)]">
-              <div className="flex h-24 w-24 items-center justify-center rounded-full border border-white/12 bg-[rgba(6,10,24,0.86)] text-center">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">Build Mode</p>
-                  <p className="mt-2 text-sm font-semibold text-white">Prototype to Production</p>
-                </div>
-              </div>
-            </div>
+          <div className="tech-orbit mt-8 h-[320px] overflow-hidden rounded-[2rem] border border-white/8 bg-[radial-gradient(circle_at_center,rgba(124,247,255,0.1),rgba(10,16,34,0.12)_46%,transparent_78%)] p-3">
+            <DotLottieReact
+              src="/Hi.lottie"
+              autoplay
+              loop
+              className="h-full w-full"
+            />
           </div>
 
           <div className="relative z-10 mt-8 grid gap-3 sm:grid-cols-2">
