@@ -3,9 +3,6 @@
 import { useFrame } from '@react-three/fiber';
 import {
   Float,
-  Stars,
-  Environment,
-  ContactShadows,
   OrbitControls
 } from '@react-three/drei';
 import { useRef, useMemo } from 'react';
@@ -136,8 +133,6 @@ export default function SkillsScene() {
       <ambientLight intensity={0.3} />
       <pointLight position={[10, 10, 10]} intensity={1} color="#00f5ff" />
       <pointLight position={[-10, -10, -10]} intensity={1} color="#bc13fe" />
-      <Environment preset="city" />
-      <Stars radius={100} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
       <HolographicCore />
       {allSkills.map((skill, index) => {
         const angle = (index / allSkills.length) * Math.PI * 2;
@@ -153,7 +148,6 @@ export default function SkillsScene() {
         );
       })}
       <ConnectionLines />
-      <ContactShadows position={[0, -5, 0]} opacity={0.4} scale={20} blur={2} />
       <OrbitControls
         enableZoom={false}
         enablePan={false}

@@ -9,17 +9,35 @@ const GlobalBackground = dynamic(() => import('@/components/3d/GlobalBackground'
 });
 
 export default function GlobalBackgroundWrapper() {
-  const [isMounted, setIsMounted] = useState(false);
+  const [shouldRender, setShouldRender] = useState(false);
 
   useEffect(() => {
-    // Delay mounting to ensure FCP happens first
-    const timer = setTimeout(() => {
-      setIsMounted(true);
-    }, 100);
-    return () => clearTimeout(timer);
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const update = () => {
+      if (mediaQuery.matches) {
+        if (timer) clearTimeout(timer);
+        setShouldRender(false);
+        return;
+      }
+
+      // Delay mounting to ensure FCP happens first
+      timer = setTimeout(() => {
+        setShouldRender(true);
+      }, 100);
+    };
+
+    update();
+    mediaQuery.addEventListener('change', update);
+
+    return () => {
+      if (timer) clearTimeout(timer);
+      mediaQuery.removeEventListener('change', update);
+    };
   }, []);
 
-  if (!isMounted) {
+  if (!shouldRender) {
     return <div className="fixed inset-0 -z-50 bg-[#050710]" />;
   }
 
