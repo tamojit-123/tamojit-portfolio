@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
-:root {
+:root,
+[data-theme="tron"] {
   --bg: #060816;
   --bg-elevated: rgba(12, 17, 38, 0.82);
+  --nav-bg: rgba(4, 8, 22, 0.82);
   --surface: rgba(13, 19, 43, 0.74);
   --surface-strong: rgba(18, 26, 58, 0.96);
   --surface-soft: rgba(110, 168, 255, 0.08);
@@ -19,6 +21,52 @@
   --glow-violet: rgba(139, 92, 246, 0.18);
   --hero-gradient: linear-gradient(135deg, #7cf7ff 0%, #77a5ff 35%, #8b5cf6 68%, #ff4da6 100%);
   --panel-gradient: linear-gradient(180deg, rgba(17, 24, 52, 0.86) 0%, rgba(10, 16, 36, 0.94) 100%);
+  --body-bg:
+    radial-gradient(circle at top left, rgba(124, 247, 255, 0.16), transparent 28%),
+    radial-gradient(circle at top right, rgba(139, 92, 246, 0.18), transparent 34%),
+    radial-gradient(circle at bottom center, rgba(255, 77, 166, 0.12), transparent 28%),
+    linear-gradient(180deg, #040611 0%, #070b19 45%, #050710 100%);
+  --grid-line: rgba(124, 247, 255, 0.045);
+  --grid-opacity: 0.38;
+  --btn-bg: linear-gradient(135deg, rgba(124, 247, 255, 0.16), rgba(119, 165, 255, 0.18));
+  --btn-border: rgba(124, 247, 255, 0.38);
+  --btn-shadow: 0 10px 30px rgba(124, 247, 255, 0.16);
+  --chip-bg: rgba(124, 247, 255, 0.06);
+  --chip-text: #d8e8ff;
+}
+
+[data-theme="nature"] {
+  --bg: #0f1f17;
+  --bg-elevated: rgba(20, 40, 29, 0.84);
+  --nav-bg: rgba(13, 27, 19, 0.86);
+  --surface: rgba(24, 48, 34, 0.76);
+  --surface-strong: rgba(31, 61, 44, 0.95);
+  --surface-soft: rgba(134, 239, 172, 0.08);
+  --line: rgba(167, 243, 208, 0.2);
+  --line-strong: rgba(251, 191, 36, 0.42);
+  --text-primary: #f6fbf4;
+  --text-secondary: #cbe2d0;
+  --text-muted: #8fb399;
+  --accent-cyan: #7ee081;
+  --accent-blue: #fbbf24;
+  --accent-violet: #d97706;
+  --accent-pink: #f59e0b;
+  --glow-cyan: rgba(126, 224, 129, 0.22);
+  --glow-violet: rgba(251, 191, 36, 0.18);
+  --hero-gradient: linear-gradient(135deg, #bef264 0%, #6ee7b7 38%, #fbbf24 72%, #d97706 100%);
+  --panel-gradient: linear-gradient(180deg, rgba(26, 52, 37, 0.86) 0%, rgba(15, 31, 23, 0.94) 100%);
+  --body-bg:
+    radial-gradient(circle at top left, rgba(251, 191, 36, 0.16), transparent 32%),
+    radial-gradient(circle at top right, rgba(110, 231, 183, 0.15), transparent 36%),
+    radial-gradient(circle at bottom center, rgba(120, 83, 47, 0.24), transparent 34%),
+    linear-gradient(180deg, #0d1d15 0%, #142b1f 48%, #0e1c14 100%);
+  --grid-line: rgba(167, 243, 208, 0.03);
+  --grid-opacity: 0.22;
+  --btn-bg: linear-gradient(135deg, rgba(110, 231, 183, 0.22), rgba(251, 191, 36, 0.18));
+  --btn-border: rgba(167, 243, 208, 0.42);
+  --btn-shadow: 0 10px 30px rgba(110, 231, 183, 0.16);
+  --chip-bg: rgba(110, 231, 183, 0.09);
+  --chip-text: #dcfce7;
 }
 
 * {
@@ -31,16 +79,13 @@ html {
 
 body {
   min-width: 320px;
-  background:
-    radial-gradient(circle at top left, rgba(124, 247, 255, 0.16), transparent 28%),
-    radial-gradient(circle at top right, rgba(139, 92, 246, 0.18), transparent 34%),
-    radial-gradient(circle at bottom center, rgba(255, 77, 166, 0.12), transparent 28%),
-    linear-gradient(180deg, #040611 0%, #070b19 45%, #050710 100%);
-  background-color: #050710;
+  background: var(--body-bg);
+  background-color: var(--bg);
   color: var(--text-primary);
   line-height: 1.6;
   overflow-x: hidden;
   text-rendering: optimizeLegibility;
+  transition: background-color 300ms ease, color 300ms ease;
 }
 
 body::before {
@@ -49,11 +94,11 @@ body::before {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(rgba(124, 247, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(124, 247, 255, 0.045) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 88px 88px;
   mask-image: radial-gradient(circle at center, black 42%, transparent 88%);
-  opacity: 0.38;
+  opacity: var(--grid-opacity);
   z-index: -2;
 }
 
@@ -237,10 +282,10 @@ textarea {
 }
 
 .btn-cyber {
-  border: 1px solid rgba(124, 247, 255, 0.38);
-  background: linear-gradient(135deg, rgba(124, 247, 255, 0.16), rgba(119, 165, 255, 0.18));
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
   color: white;
-  box-shadow: 0 10px 30px rgba(124, 247, 255, 0.16);
+  box-shadow: var(--btn-shadow);
 }
 
 .btn-cyber-secondary {
@@ -268,10 +313,10 @@ textarea {
   align-items: center;
   gap: 0.45rem;
   padding: 0.42rem 0.72rem;
-  border: 1px solid rgba(126, 181, 255, 0.14);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(124, 247, 255, 0.06);
-  color: #d8e8ff;
+  background: var(--chip-bg);
+  color: var(--chip-text);
   font-size: 0.75rem;
 }
 
@@ -392,4 +437,39 @@ textarea {
     left: 50%;
     transform: translateX(-50%);
   }
+}
+
+@keyframes themeWipeExpand {
+  from {
+    clip-path: circle(0px at var(--wipe-x) var(--wipe-y));
+    opacity: 0.92;
+  }
+  to {
+    clip-path: circle(150vmax at var(--wipe-x) var(--wipe-y));
+    opacity: 1;
+  }
+}
+
+@keyframes themeWipeFade {
+  from {
+    clip-path: circle(150vmax at var(--wipe-x) var(--wipe-y));
+    opacity: 1;
+  }
+  to {
+    clip-path: circle(150vmax at var(--wipe-x) var(--wipe-y));
+    opacity: 0;
+  }
+}
+
+.theme-wipe-overlay {
+  background: var(--wipe-bg);
+  will-change: clip-path, opacity;
+}
+
+.theme-wipe-overlay[data-phase="expand"] {
+  animation: themeWipeExpand 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.theme-wipe-overlay[data-phase="fade"] {
+  animation: themeWipeFade 400ms ease-out forwards;
 }
