@@ -17,9 +17,9 @@ export default function Education({ data }: EducationProps) {
 
       <div className="container-custom relative z-10">
         <div className="section-header">
-          <span className="eyebrow">Foundations</span>
+          <span className="eyebrow">Education &amp; Credentials</span>
           <h2 className="heading-lg mt-5 font-semibold">
-            Academic and certification milestones that back the <span className="gradient-text">engineering profile</span>.
+            Academic background, <span className="gradient-text">certifications &amp; honors</span>
           </h2>
         </div>
 
@@ -39,7 +39,9 @@ export default function Education({ data }: EducationProps) {
               </div>
 
               <div className="relative z-10 mt-6">
-                <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">Education Node</p>
+                <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">
+                  {edu.logo ? 'Education' : edu.duration === 'Award' ? 'Honor' : 'Certification'}
+                </p>
                 <h3 className="mt-3 text-xl font-semibold text-[var(--text-primary)]">
                   {edu.degree}
                 </h3>

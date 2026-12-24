@@ -68,9 +68,9 @@ export default function Contact({ data }: ContactProps) {
 
       <div className="container-custom relative z-10">
         <div className="section-header">
-          <span className="eyebrow">Contact Protocol</span>
+          <span className="eyebrow">Contact</span>
           <h2 className="heading-lg mt-5 font-semibold">
-            {contact.title} with a cleaner, more <span className="gradient-text">productized layout</span>.
+            {contact.title} — <span className="gradient-text">let&apos;s connect</span>
           </h2>
           <p className="mt-5 text-[var(--text-secondary)]">{contact.description}</p>
         </div>
@@ -85,8 +85,7 @@ export default function Contact({ data }: ContactProps) {
           >
             <div className="space-y-8">
               <div>
-                <span className="eyebrow">Open Channel</span>
-                <h3 className="mt-5 text-3xl font-semibold text-[var(--text-primary)]">{contact.subtitle}</h3>
+                <h3 className="text-3xl font-semibold text-[var(--text-primary)]">{contact.subtitle}</h3>
                 <p className="mt-3 text-[var(--accent-cyan)]">{contact.availability}</p>
               </div>
 
@@ -126,7 +125,7 @@ export default function Contact({ data }: ContactProps) {
               </div>
 
               <div className="rounded-[1.5rem] border border-white/8 bg-white/4 p-5">
-                <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">Social Relay</p>
+                <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">Profiles</p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   {socialMediaLinks.map((social) => (
                     <motion.a
@@ -152,14 +151,8 @@ export default function Contact({ data }: ContactProps) {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
           >
-            <div className="mb-8 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">Message Composer</p>
-                <h3 className="mt-3 text-2xl font-semibold text-white">Let&apos;s talk about your next build</h3>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs uppercase tracking-[0.22em] text-[var(--accent-cyan)]">
-                Response Ready
-              </div>
+            <div className="mb-8">
+              <h3 className="text-2xl font-semibold text-white">Send a message</h3>
             </div>
 
             <form className="space-y-5" onSubmit={handleSubmit} noValidate>

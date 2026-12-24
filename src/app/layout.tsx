@@ -15,13 +15,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tamojit Das | Full Stack Developer",
-  description: "Portfolio of Tamojit Das - A passionate frontend and backend Developer from India with experience in building Web applications with JavaScript, React, Angular, Node.js, and SpringBoot.",
-  keywords: ["Full Stack Developer", "React", "Node.js", "TypeScript", "Portfolio"],
+  title: "Tamojit Das | Software Engineer — Full-Stack & Agentic AI",
+  description: "Software Engineer at Allstate India with 4.5+ years of experience building production agentic AI voice agents (Python, FastAPI, Google ADK, GCP) and full-stack web platforms (React.js, Java, Spring Boot).",
+  keywords: ["Tamojit Das", "Software Engineer", "Agentic AI", "Full-Stack Developer", "Python", "FastAPI", "Google ADK", "GCP", "Java", "Spring Boot", "React.js"],
   authors: [{ name: "Tamojit Das" }],
   openGraph: {
-    title: "Tamojit Das | Full Stack Developer",
-    description: "Portfolio of Tamojit Das - Full Stack Developer from India",
+    title: "Tamojit Das | Software Engineer — Full-Stack & Agentic AI",
+    description: "Software Engineer at Allstate India building production agentic AI voice agents and full-stack web platforms.",
     type: "website",
   },
 };

@@ -5,11 +5,10 @@ import { motion } from 'framer-motion';
 import { FaBars, FaTimes } from 'react-icons/fa';
 
 const navLinks = [
-  { name: 'Home', href: '#hero' },
   { name: 'About', href: '#about' },
-  { name: 'Skills', href: '#skills' },
-  { name: 'Projects', href: '#projects' },
   { name: 'Experience', href: '#experience' },
+  { name: 'Projects', href: '#projects' },
+  { name: 'Skills', href: '#skills' },
   { name: 'Education', href: '#education' },
   { name: 'Contact', href: '#contact' },
 ];
@@ -90,7 +89,7 @@ export default function Navbar({ logo }: NavbarProps) {
             }}
             className="btn-cyber"
           >
-            Start a Project
+            Get in Touch
           </a>
         </div>
 
@@ -139,7 +138,7 @@ export default function Navbar({ logo }: NavbarProps) {
             }}
             className="btn-cyber mt-2 text-center"
           >
-            Start a Project
+            Get in Touch
           </a>
         </div>
       </motion.div>

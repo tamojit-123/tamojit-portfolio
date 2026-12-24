@@ -35,13 +35,10 @@ export default function Skills({ data }: SkillsProps) {
     <section id="skills" className="section-shell overflow-hidden">
       <div className="container-custom relative z-10">
         <div className="section-header">
-          <span className="eyebrow">Capabilities</span>
+          <span className="eyebrow">Skills</span>
           <h2 className="heading-lg mt-5 font-semibold">
-            Technical breadth with a <span className="gradient-text">design-aware</span> implementation mindset.
+            Core <span className="gradient-text">technical stack</span>
           </h2>
-          <p className="mt-5 text-[var(--text-secondary)]">
-            The stack is organized around real delivery areas so the portfolio feels more like a systems profile than a random icon wall.
-          </p>
         </div>
 
         <div className="grid gap-8 md:grid-cols-2">
@@ -56,13 +53,10 @@ export default function Skills({ data }: SkillsProps) {
               whileHover={{ scale: 1.015 }}
             >
               <div className="relative z-10 mb-6 flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">Skill Cluster</p>
-                  <h3 className="mt-3 text-2xl font-semibold text-[var(--text-primary)]">
-                    {category.title}
-                  </h3>
-                </div>
-                <span className="chip">{category.softwareSkills.length} tools</span>
+                <h3 className="text-2xl font-semibold text-[var(--text-primary)]">
+                  {category.title}
+                </h3>
+                <span className="chip">{category.softwareSkills.length} skills</span>
               </div>
 
               <div className="relative z-10 space-y-6">
@@ -110,23 +104,6 @@ export default function Skills({ data }: SkillsProps) {
             </motion.div>
           ))}
         </div>
-
-        <motion.div
-          className="mt-10 panel-soft px-6 py-5 text-center"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-        >
-          <p className="text-sm uppercase tracking-[0.24em] text-[var(--text-muted)]">Additional Working Knowledge</p>
-          <div className="mt-4 flex flex-wrap justify-center gap-3">
-            {['GraphQL', 'REST APIs', 'Microservices', 'CI/CD', 'Agile', 'Git', 'Linux', 'WebSockets'].map((tag) => (
-              <motion.span key={tag} className="chip" whileHover={{ y: -2 }}>
-                {tag}
-              </motion.span>
-            ))}
-          </div>
-        </motion.div>
       </div>
     </section>
   );
