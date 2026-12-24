@@ -32,15 +32,35 @@ describe('Contact section', () => {
 });
 
 describe('Projects section', () => {
-  it('renders valid external links with aria-labels and guards placeholder links', () => {
+  it('renders real project links with aria-labels', () => {
     render(<Projects data={portfolioData} />);
 
-    expect(screen.getByRole('link', { name: /open to-do tracker live view/i })).toHaveAttribute(
-      'href',
-      'https://github.com/tamojit-123/to-do-tracker'
-    );
-    expect(screen.getAllByText('Coming Soon').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Demo Soon').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Private Repo').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('link', { name: /open project context map mcp live view/i })
+    ).toHaveAttribute('href', 'https://github.com/tamojit-123/project-context-map-mcp');
+    expect(
+      screen.getByRole('link', { name: /open github pr review bot live view/i })
+    ).toHaveAttribute('href', 'https://github.com/tamojit-123/pr-reviewer-bot');
+  });
+
+  it('guards placeholder # links instead of rendering dead external links', () => {
+    const placeholderData = {
+      ...portfolioData,
+      projects: [
+        {
+          name: 'Unpublished Project',
+          description: 'Coming soon.',
+          link: '#',
+          repository: '#',
+          technologies: ['TypeScript'],
+          image: '',
+        },
+      ],
+    };
+
+    render(<Projects data={placeholderData} />);
+    expect(screen.getByText('Coming Soon')).toBeInTheDocument();
+    expect(screen.getByText('Demo Soon')).toBeInTheDocument();
+    expect(screen.getByText('Private Repo')).toBeInTheDocument();
   });
 });

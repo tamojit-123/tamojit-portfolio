@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import portfolioData from '@/data/portfolio.json';
+import type { PortfolioData } from '@/types/portfolio';
+
+const data: PortfolioData = portfolioData;
 
 describe('portfolio.json integrity', () => {
   it('contains core greeting and contact details', () => {
@@ -17,7 +20,7 @@ describe('portfolio.json integrity', () => {
     for (const edu of portfolioData.education) {
       expect(edu.logo).not.toMatch(/^\/images\//);
     }
-    for (const testimonial of portfolioData.testimonials) {
+    for (const testimonial of data.testimonials) {
       expect(testimonial.image).not.toMatch(/^\/images\//);
     }
   });
