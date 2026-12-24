@@ -60,7 +60,7 @@ export default function Navbar({ logo }: NavbarProps) {
           <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/6 text-sm font-semibold text-white shadow-[0_0_30px_rgba(124,247,255,0.12)]">
             TD
           </span>
-          <span className="hidden text-sm font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:block">
+          <span className="hidden whitespace-nowrap text-sm font-semibold uppercase tracking-[0.24em] text-[var(--text-secondary)] xl:block">
             {logo}
           </span>
         </motion.a>
@@ -74,7 +74,7 @@ export default function Navbar({ logo }: NavbarProps) {
                 e.preventDefault();
                 handleNavClick(link.href);
               }}
-              className="rounded-full px-4 py-2 text-sm text-[var(--text-secondary)] transition-colors hover:bg-white/4 hover:text-white"
+              className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-white/4 hover:text-white"
               whileHover={{ y: -2 }}
             >
               {link.name}
@@ -82,11 +82,11 @@ export default function Navbar({ logo }: NavbarProps) {
           ))}
         </div>
 
-        <div className="hidden lg:flex items-center gap-3">
-          <ThemeToggle />
+        <div className="hidden lg:flex shrink-0 items-center gap-2.5">
+          <ThemeToggle className="whitespace-nowrap" />
           <Link
             href="/world"
-            className="btn-cyber-secondary min-h-10 px-4 py-2 text-xs"
+            className="btn-cyber-secondary min-h-10 whitespace-nowrap px-4 py-2 text-xs"
           >
             <FaCube aria-hidden="true" />
             3D World
@@ -97,7 +97,7 @@ export default function Navbar({ logo }: NavbarProps) {
               e.preventDefault();
               handleNavClick('#contact');
             }}
-            className="btn-cyber min-h-10 px-5 py-2 text-xs"
+            className="btn-cyber min-h-10 whitespace-nowrap px-4 py-2 text-xs"
           >
             Get in Touch
           </a>
