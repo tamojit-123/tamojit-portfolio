@@ -1,7 +1,7 @@
 'use client';
 
 import { useFrame } from '@react-three/fiber';
-import { Float, Stars, Environment, ContactShadows, OrbitControls } from '@react-three/drei';
+import { Float, OrbitControls } from '@react-three/drei';
 import { useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import portfolioData from '@/data/portfolio.json';
@@ -108,8 +108,6 @@ export default function ProjectScene() {
       <ambientLight intensity={0.3} />
       <pointLight position={[5, 5, 5]} intensity={1} color="#00f5ff" />
       <pointLight position={[-5, 5, 5]} intensity={1} color="#bc13fe" />
-      <Environment preset="city" />
-      <Stars radius={50} depth={30} count={2000} factor={4} saturation={0} fade speed={1} />
       {projectCrystals.map((crystal, i) => (
         <ProjectCrystal
           key={i}
@@ -119,7 +117,6 @@ export default function ProjectScene() {
         />
       ))}
       <DataStream />
-      <ContactShadows position={[0, -2, 0]} opacity={0.3} scale={15} blur={2} />
       <OrbitControls
         enableZoom={false}
         enablePan={false}

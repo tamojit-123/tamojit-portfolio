@@ -1,7 +1,7 @@
 'use client';
 
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Stars, Environment } from '@react-three/drei';
+import { Stars, Environment, Lightformer, ContactShadows } from '@react-three/drei';
 import { Suspense, useRef, useState, useEffect, useMemo } from 'react';
 import { EffectComposer, Bloom, Noise } from '@react-three/postprocessing';
 import * as THREE from 'three';
@@ -39,6 +39,12 @@ function ParticleField() {
     return geo;
   }, []);
 
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+    };
+  }, [geometry]);
+
   useFrame((state) => {
     if (pointsRef.current) {
       pointsRef.current.rotation.y = state.clock.elapsedTime * 0.02;
@@ -64,25 +70,42 @@ export default function GlobalBackground() {
   const [activeScene, setActiveScene] = useState<'hero' | 'skills' | 'projects' | 'none'>('hero');
 
   useEffect(() => {
-    const handleScroll = () => {
-      const scrollY = window.scrollY;
-      const windowHeight = window.innerHeight;
+    const sections: Array<{ id: string; scene: 'hero' | 'skills' | 'projects' }> = [
+      { id: 'hero', scene: 'hero' },
+      { id: 'skills', scene: 'skills' },
+      { id: 'projects', scene: 'projects' },
+    ];
 
-      // Use a simple weighted transition or intersection check
-      // These thresholds are rough, but we can make the switch less abrupt
-      if (scrollY < windowHeight * 0.8) {
-        setActiveScene('hero');
-      } else if (scrollY < windowHeight * 2.5) {
-        setActiveScene('skills');
-      } else if (scrollY < windowHeight * 4.0) {
-        setActiveScene('projects');
-      } else {
-        setActiveScene('none');
-      }
-    };
+    const ratios = new Map<string, number>();
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          ratios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+        }
+
+        let bestScene: 'hero' | 'skills' | 'projects' | 'none' = 'none';
+        let bestRatio = 0.05;
+
+        for (const { id, scene } of sections) {
+          const ratio = ratios.get(id) ?? 0;
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestScene = scene;
+          }
+        }
+
+        setActiveScene(bestScene);
+      },
+      { threshold: [0, 0.1, 0.25, 0.5, 0.75] }
+    );
+
+    for (const { id } of sections) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
+
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -96,8 +119,14 @@ export default function GlobalBackground() {
           <ambientLight intensity={0.1} />
           <pointLight position={[0, 10, 0]} intensity={0.5} color="#00f5ff" />
 
-          <Environment preset="city" />
-          <Stars radius={100} depth={50} count={2000} factor={4} saturation={0} fade speed={1} />
+          {/* Procedural environment avoids external HDRI CDN requests */}
+          <Environment resolution={256} frames={1}>
+            <Lightformer intensity={2} position={[0, 5, 5]} scale={[10, 4, 1]} color="#00f5ff" />
+            <Lightformer intensity={1.5} position={[-6, 2, -4]} scale={[8, 4, 1]} color="#bc13fe" />
+            <Lightformer intensity={1} position={[6, -3, 2]} scale={[6, 6, 1]} color="#ff4da6" />
+          </Environment>
+          <Stars radius={100} depth={50} count={2500} factor={4} saturation={0} fade speed={1} />
+          <ContactShadows position={[0, -4, 0]} opacity={0.35} scale={20} blur={2} far={4.5} />
 
           <ParticleField />
 

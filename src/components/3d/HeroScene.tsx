@@ -4,10 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import {
   MeshDistortMaterial,
   Float,
-  Stars,
   PerspectiveCamera,
-  Environment,
-  ContactShadows,
   OrbitControls
 } from '@react-three/drei';
 import { useRef, useMemo } from 'react';
@@ -128,8 +125,6 @@ export default function HeroScene() {
       <pointLight position={[10, 10, 10]} intensity={1.5} color="#00f5ff" />
       <pointLight position={[-10, -10, -10]} intensity={1} color="#bc13fe" />
       <spotLight position={[0, 10, 0]} angle={0.3} penumbra={1} intensity={2} castShadow />
-      <Environment preset="city" />
-      <Stars radius={100} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
       <CentralCore />
       {skills.map((skill, index) => {
         const angle = (index / skills.length) * Math.PI * 2;
@@ -146,7 +141,6 @@ export default function HeroScene() {
         );
       })}
       <NeuralConnections />
-      <ContactShadows position={[0, -4, 0]} opacity={0.4} scale={20} blur={2} far={4.5} />
       <OrbitControls
         enableZoom={false}
         enablePan={false}
