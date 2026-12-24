@@ -99,12 +99,15 @@ export default function Navbar({ logo }: NavbarProps) {
           className="rounded-2xl border border-white/10 bg-white/5 p-3 text-[var(--text-primary)] lg:hidden"
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Toggle menu"
+          aria-expanded={isOpen}
+          aria-controls="mobile-nav-menu"
         >
           {isOpen ? <FaTimes /> : <FaBars />}
         </button>
       </div>
 
       <motion.div
+        id="mobile-nav-menu"
         className={`absolute left-0 right-0 top-full overflow-hidden border-b border-white/10 bg-[rgba(4,8,22,0.92)] backdrop-blur-xl lg:hidden ${
           isOpen ? 'max-h-screen' : 'max-h-0'
         }`}

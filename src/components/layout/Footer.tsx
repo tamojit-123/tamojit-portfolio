@@ -69,6 +69,7 @@ export default function Footer({ logo, socialMediaLinks }: FooterProps) {
                       href={social.link}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={social.name}
                       className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 transition-all hover:border-white/18 hover:bg-white/8"
                       whileHover={{ scale: 1.08, y: -2 }}
                       whileTap={{ scale: 0.96 }}
