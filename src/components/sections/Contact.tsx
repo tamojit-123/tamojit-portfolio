@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import type { PortfolioData } from '@/types/portfolio';
 import { FaEnvelope, FaMapMarkerAlt, FaPaperPlane, FaPhone } from 'react-icons/fa';
@@ -8,14 +9,56 @@ interface ContactProps {
   data: PortfolioData;
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function Contact({ data }: ContactProps) {
   const { contact, socialMediaLinks } = data;
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [projectType, setProjectType] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
 
   const contactCards = [
     { icon: FaEnvelope, label: 'Email', value: contact.email, href: `mailto:${contact.email}` },
     { icon: FaPhone, label: 'Phone', value: contact.phone, href: `tel:${contact.phone}` },
-    { icon: FaMapMarkerAlt, label: 'Location', value: contact.location, href: '#' },
+    { icon: FaMapMarkerAlt, label: 'Location', value: contact.location, href: undefined },
   ];
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedProjectType = projectType.trim();
+    const trimmedMessage = message.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
+      setError('Please fill in your name, email, and project brief.');
+      setSubmitted(false);
+      return;
+    }
+
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      setSubmitted(false);
+      return;
+    }
+
+    setError('');
+    const subject = encodeURIComponent(
+      trimmedProjectType
+        ? `Project inquiry: ${trimmedProjectType} (${trimmedName})`
+        : `Portfolio inquiry from ${trimmedName}`
+    );
+    const body = encodeURIComponent(
+      `Name: ${trimmedName}\nEmail: ${trimmedEmail}${trimmedProjectType ? `\nProject Type: ${trimmedProjectType}` : ''}\n\n${trimmedMessage}`
+    );
+
+    window.location.href = `mailto:${contact.email}?subject=${subject}&body=${body}`;
+    setSubmitted(true);
+  };
 
   return (
     <section id="contact" className="section-shell overflow-hidden">
@@ -46,22 +89,38 @@ export default function Contact({ data }: ContactProps) {
               </div>
 
               <div className="space-y-4">
-                {contactCards.map((item) => (
-                  <motion.a
-                    key={item.label}
-                    href={item.href}
-                    className="panel-soft flex items-center gap-4 p-4 transition-all hover:border-white/16"
-                    whileHover={{ x: 6 }}
-                  >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
-                      <item.icon className="text-lg text-[var(--accent-cyan)]" />
-                    </div>
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">{item.label}</p>
-                      <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{item.value}</p>
-                    </div>
-                  </motion.a>
-                ))}
+                {contactCards.map((item) => {
+                  const content = (
+                    <>
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
+                        <item.icon className="text-lg text-[var(--accent-cyan)]" />
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">{item.label}</p>
+                        <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{item.value}</p>
+                      </div>
+                    </>
+                  );
+
+                  if (!item.href) {
+                    return (
+                      <div key={item.label} className="panel-soft flex items-center gap-4 p-4">
+                        {content}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <motion.a
+                      key={item.label}
+                      href={item.href}
+                      className="panel-soft flex items-center gap-4 p-4 transition-all hover:border-white/16"
+                      whileHover={{ x: 6 }}
+                    >
+                      {content}
+                    </motion.a>
+                  );
+                })}
               </div>
 
               <div className="rounded-[1.5rem] border border-white/8 bg-white/4 p-5">
@@ -101,41 +160,92 @@ export default function Contact({ data }: ContactProps) {
               </div>
             </div>
 
-            <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
+            <form className="space-y-5" onSubmit={handleSubmit} noValidate>
               <div className="grid gap-5 md:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-sm text-[var(--text-secondary)]">Name</label>
-                  <input type="text" className="form-input" placeholder="Your name" />
+                  <label htmlFor="contact-name" className="mb-2 block text-sm text-[var(--text-secondary)]">
+                    Name
+                  </label>
+                  <input
+                    id="contact-name"
+                    name="name"
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="form-input"
+                    placeholder="Your name"
+                  />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm text-[var(--text-secondary)]">Email</label>
-                  <input type="email" className="form-input" placeholder="you@example.com" />
+                  <label htmlFor="contact-email" className="mb-2 block text-sm text-[var(--text-secondary)]">
+                    Email
+                  </label>
+                  <input
+                    id="contact-email"
+                    name="email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="form-input"
+                    placeholder="you@example.com"
+                  />
                 </div>
               </div>
 
               <div>
-                <label className="mb-2 block text-sm text-[var(--text-secondary)]">Project Type</label>
-                <input type="text" className="form-input" placeholder="Portfolio, SaaS, redesign, frontend system..." />
+                <label htmlFor="contact-project-type" className="mb-2 block text-sm text-[var(--text-secondary)]">
+                  Project Type
+                </label>
+                <input
+                  id="contact-project-type"
+                  name="projectType"
+                  type="text"
+                  value={projectType}
+                  onChange={(e) => setProjectType(e.target.value)}
+                  className="form-input"
+                  placeholder="Portfolio, SaaS, redesign, frontend system..."
+                />
               </div>
 
               <div>
-                <label className="mb-2 block text-sm text-[var(--text-secondary)]">Project Brief</label>
+                <label htmlFor="contact-message" className="mb-2 block text-sm text-[var(--text-secondary)]">
+                  Project Brief
+                </label>
                 <textarea
+                  id="contact-message"
+                  name="message"
                   rows={6}
+                  required
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
                   className="form-input resize-none"
                   placeholder="Share the product, goals, timeline, and the kind of experience you want to create."
                 />
               </div>
 
+              {error && (
+                <p role="alert" className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+                  {error}
+                </p>
+              )}
+
+              {submitted && (
+                <p role="status" className="rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-100">
+                  Your email client should open with the pre-filled message. If it didn&apos;t, use &ldquo;Open Mail Client&rdquo; below.
+                </p>
+              )}
+
               <div className="flex flex-col gap-4 sm:flex-row">
-                <motion.a
-                  href={`mailto:${contact.email}`}
-                  className="btn-cyber flex-1"
+                <motion.button
+                  type="submit"
+                  className="btn-cyber flex-1 cursor-pointer"
                   whileHover={{ y: -2 }}
                 >
                   <FaPaperPlane />
                   Send via Email
-                </motion.a>
+                </motion.button>
                 <a href={`mailto:${contact.email}`} className="btn-cyber-secondary flex-1 text-center">
                   Open Mail Client
                 </a>

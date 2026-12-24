@@ -57,7 +57,7 @@
   "about": {
     "title": "About Me",
     "description": "I'm a full-stack developer with a passion for creating beautiful, functional, and user-friendly digital experiences. With expertise in both frontend and backend technologies, I bring ideas to life through clean code and innovative solutions. I'm constantly learning and adapting to new technologies to stay at the forefront of web development.",
-    "avatar": "/images/avatar.png"
+    "avatar": ""
   },
   "skills": [
     {
@@ -192,7 +192,7 @@
       "link": "https://github.com/tamojit-123/to-do-tracker",
       "repository": "https://github.com/tamojit-123/to-do-tracker",
       "technologies": ["React.js", "Node.js", "MongoDB", "Socket.io"],
-      "image": "/images/projects/todo-tracker.png"
+      "image": ""
     },
     {
       "name": "E-Commerce Platform",
@@ -200,7 +200,7 @@
       "link": "#",
       "repository": "#",
       "technologies": ["Next.js", "TypeScript", "Stripe", "PostgreSQL", "Prisma"],
-      "image": "/images/projects/ecommerce.png"
+      "image": ""
     },
     {
       "name": "Real-Time Chat Application",
@@ -208,7 +208,7 @@
       "link": "#",
       "repository": "#",
       "technologies": ["React", "Node.js", "Socket.io", "WebRTC", "Redis"],
-      "image": "/images/projects/chat-app.png"
+      "image": ""
     },
     {
       "name": "AI Image Generator",
@@ -216,7 +216,7 @@
       "link": "#",
       "repository": "#",
       "technologies": ["Python", "React", "FastAPI", "Stable Diffusion", "GCP"],
-      "image": "/images/projects/ai-generator.png"
+      "image": ""
     }
   ],
   "experience": [
@@ -263,33 +263,33 @@
       "institution": "Indian Institute of Technology",
       "duration": "2014 - 2018",
       "description": "Specialized in Software Engineering and Artificial Intelligence. Graduated with First Class Honors.",
-      "logo": "/images/education/iit.png"
+      "logo": ""
     },
     {
       "degree": "Full Stack Web Development Certification",
       "institution": "Meta (Coursera)",
       "duration": "2021",
       "description": "Professional certification covering React, Django, databases, and deployment strategies.",
-      "logo": "/images/education/meta.png"
+      "logo": ""
     }
   ],
   "testimonials": [
     {
       "name": "Rajesh Kumar",
       "role": "CTO, Tech Innovations Inc.",
-      "image": "/images/testimonials/rajesh.png",
+      "image": "",
       "text": "Tamojit is an exceptional developer who consistently delivers high-quality code. His ability to understand complex requirements and translate them into elegant solutions is remarkable. A true asset to any team."
     },
     {
       "name": "Priya Sharma",
       "role": "Product Manager, Digital Solutions",
-      "image": "/images/testimonials/priya.png",
+      "image": "",
       "text": "Working with Tamojit was a pleasure. He not only understood the technical requirements but also contributed valuable insights to improve the user experience. His dedication to excellence is evident in every project."
     },
     {
       "name": "Amit Patel",
       "role": "Founder, StartUp Hub",
-      "image": "/images/testimonials/amit.png",
+      "image": "",
       "text": "Tamojit's full-stack expertise helped us launch our MVP ahead of schedule. His problem-solving skills and attention to detail made him an invaluable team member during his tenure."
     }
   ],
