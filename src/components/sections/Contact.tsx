@@ -23,7 +23,9 @@ export default function Contact({ data }: ContactProps) {
 
   const contactCards = [
     { icon: FaEnvelope, label: 'Email', value: contact.email, href: `mailto:${contact.email}` },
-    { icon: FaPhone, label: 'Phone', value: contact.phone, href: `tel:${contact.phone}` },
+    ...(contact.phone
+      ? [{ icon: FaPhone, label: 'Phone', value: contact.phone, href: `tel:${contact.phone}` }]
+      : []),
     { icon: FaMapMarkerAlt, label: 'Location', value: contact.location, href: undefined },
   ];
 
