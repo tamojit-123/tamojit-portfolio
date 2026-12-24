@@ -26,7 +26,7 @@ export default function Education({ data }: EducationProps) {
         <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-2">
           {education.map((edu, index) => (
             <motion.div
-              key={`${edu.institution}-${edu.duration}`}
+              key={`${edu.degree}-${edu.institution}-${edu.duration}`}
               className="panel card-hover p-8"
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
