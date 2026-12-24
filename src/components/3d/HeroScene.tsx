@@ -11,10 +11,11 @@ import { useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import portfolioData from '@/data/portfolio.json';
 import { deterministicRange } from '@/lib/deterministic';
+import { useThemeStore } from '@/stores/useThemeStore';
 
 const { skills } = portfolioData;
 
-function CentralCore() {
+function CentralCore({ color }: { color: string }) {
   const coreRef = useRef<THREE.Mesh>(null);
 
   useFrame(() => {
@@ -29,12 +30,12 @@ function CentralCore() {
       <mesh ref={coreRef}>
         <icosahedronGeometry args={[1.5, 15]} />
         <MeshDistortMaterial
-          color="#00f5ff"
+          color={color}
           speed={3}
           distort={0.3}
           roughness={0}
           metalness={1}
-          emissive="#00f5ff"
+          emissive={color}
           emissiveIntensity={0.5}
         />
       </mesh>
@@ -89,7 +90,7 @@ function SkillNode({
   );
 }
 
-function NeuralConnections() {
+function NeuralConnections({ color }: { color: string }) {
   const points = useMemo(() => {
     return skills.map((_, i) => {
       const angle = (i / skills.length) * Math.PI * 2;
@@ -109,7 +110,7 @@ function NeuralConnections() {
                 args={[new Float32Array([...point.toArray(), ...nextPoint.toArray()]), 3]}
               />
             </bufferGeometry>
-            <lineBasicMaterial attach="material" color="#00f5ff" transparent opacity={0.2} />
+            <lineBasicMaterial attach="material" color={color} transparent opacity={0.2} />
           </line>
         );
       })}
@@ -118,19 +119,24 @@ function NeuralConnections() {
 }
 
 export default function HeroScene() {
+  const theme = useThemeStore((state) => state.theme);
+  const isNature = theme === 'nature';
+  const primaryColor = isNature ? '#6ee7b7' : '#00f5ff';
+  const secondaryColor = isNature ? '#fbbf24' : '#bc13fe';
+
   return (
     <>
       <PerspectiveCamera makeDefault position={[0, 2, 10]} />
       <ambientLight intensity={0.3} />
-      <pointLight position={[10, 10, 10]} intensity={1.5} color="#00f5ff" />
-      <pointLight position={[-10, -10, -10]} intensity={1} color="#bc13fe" />
+      <pointLight position={[10, 10, 10]} intensity={1.5} color={primaryColor} />
+      <pointLight position={[-10, -10, -10]} intensity={1} color={secondaryColor} />
       <spotLight position={[0, 10, 0]} angle={0.3} penumbra={1} intensity={2} castShadow />
-      <CentralCore />
+      <CentralCore color={primaryColor} />
       {skills.map((skill, index) => {
         const angle = (index / skills.length) * Math.PI * 2;
         const x = Math.cos(angle) * 5;
         const z = Math.sin(angle) * 5;
-        const color = skill.softwareSkills[0]?.style?.color || '#00f5ff';
+        const color = skill.softwareSkills[0]?.style?.color || primaryColor;
         return (
           <SkillNode
             key={index}
@@ -140,7 +146,7 @@ export default function HeroScene() {
           />
         );
       })}
-      <NeuralConnections />
+      <NeuralConnections color={primaryColor} />
       <OrbitControls
         enableZoom={false}
         enablePan={false}

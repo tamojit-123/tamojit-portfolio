@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { FaBars, FaTimes } from 'react-icons/fa';
+import { FaBars, FaCube, FaTimes } from 'react-icons/fa';
+import ThemeToggle from '@/components/theme/ThemeToggle';
 
 const navLinks = [
   { name: 'About', href: '#about' },
@@ -41,7 +43,7 @@ export default function Navbar({ logo }: NavbarProps) {
     <motion.nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled
-          ? 'border-b border-white/8 bg-[rgba(4,8,22,0.82)] py-3 backdrop-blur-xl'
+          ? 'border-b border-white/8 bg-[var(--nav-bg)] py-3 backdrop-blur-xl'
           : 'bg-transparent py-5'
       }`}
       initial={{ y: -100 }}
@@ -58,7 +60,7 @@ export default function Navbar({ logo }: NavbarProps) {
           <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/6 text-sm font-semibold text-white shadow-[0_0_30px_rgba(124,247,255,0.12)]">
             TD
           </span>
-          <span className="hidden text-sm font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:block">
+          <span className="hidden whitespace-nowrap text-sm font-semibold uppercase tracking-[0.24em] text-[var(--text-secondary)] xl:block">
             {logo}
           </span>
         </motion.a>
@@ -72,7 +74,7 @@ export default function Navbar({ logo }: NavbarProps) {
                 e.preventDefault();
                 handleNavClick(link.href);
               }}
-              className="rounded-full px-4 py-2 text-sm text-[var(--text-secondary)] transition-colors hover:bg-white/4 hover:text-white"
+              className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-white/4 hover:text-white"
               whileHover={{ y: -2 }}
             >
               {link.name}
@@ -80,33 +82,44 @@ export default function Navbar({ logo }: NavbarProps) {
           ))}
         </div>
 
-        <div className="hidden lg:block">
+        <div className="hidden lg:flex shrink-0 items-center gap-2.5">
+          <ThemeToggle className="whitespace-nowrap" />
+          <Link
+            href="/world"
+            className="btn-cyber-secondary min-h-10 whitespace-nowrap px-4 py-2 text-xs"
+          >
+            <FaCube aria-hidden="true" />
+            3D World
+          </Link>
           <a
             href="#contact"
             onClick={(e) => {
               e.preventDefault();
               handleNavClick('#contact');
             }}
-            className="btn-cyber"
+            className="btn-cyber min-h-10 whitespace-nowrap px-4 py-2 text-xs"
           >
             Get in Touch
           </a>
         </div>
 
-        <button
-          className="rounded-2xl border border-white/10 bg-white/5 p-3 text-[var(--text-primary)] lg:hidden"
-          onClick={() => setIsOpen(!isOpen)}
-          aria-label="Toggle menu"
-          aria-expanded={isOpen}
-          aria-controls="mobile-nav-menu"
-        >
-          {isOpen ? <FaTimes /> : <FaBars />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggle />
+          <button
+            className="rounded-2xl border border-white/10 bg-white/5 p-3 text-[var(--text-primary)]"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label="Toggle menu"
+            aria-expanded={isOpen}
+            aria-controls="mobile-nav-menu"
+          >
+            {isOpen ? <FaTimes /> : <FaBars />}
+          </button>
+        </div>
       </div>
 
       <motion.div
         id="mobile-nav-menu"
-        className={`absolute left-0 right-0 top-full overflow-hidden border-b border-white/10 bg-[rgba(4,8,22,0.92)] backdrop-blur-xl lg:hidden ${
+        className={`absolute left-0 right-0 top-full overflow-hidden border-b border-white/10 bg-[var(--nav-bg)] backdrop-blur-xl lg:hidden ${
           isOpen ? 'max-h-screen' : 'max-h-0'
         }`}
         initial={false}
@@ -130,6 +143,14 @@ export default function Navbar({ logo }: NavbarProps) {
               {link.name}
             </motion.a>
           ))}
+          <Link
+            href="/world"
+            onClick={() => setIsOpen(false)}
+            className="btn-cyber-secondary mt-2 text-center"
+          >
+            <FaCube aria-hidden="true" />
+            Explore 3D World
+          </Link>
           <a
             href="#contact"
             onClick={(e) => {

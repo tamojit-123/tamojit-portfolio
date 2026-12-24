@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 
 const GlobalBackground = dynamic(() => import('@/components/3d/GlobalBackground'), {
   ssr: false,
-  loading: () => <div className="fixed inset-0 -z-50 bg-[#050710]" />
+  loading: () => <div className="fixed inset-0 -z-50 bg-[var(--bg)]" />
 });
 
 export default function GlobalBackgroundWrapper() {
@@ -38,7 +38,7 @@ export default function GlobalBackgroundWrapper() {
   }, []);
 
   if (!shouldRender) {
-    return <div className="fixed inset-0 -z-50 bg-[#050710]" />;
+    return <div className="fixed inset-0 -z-50 bg-[var(--bg)]" />;
   }
 
   return <GlobalBackground />;
