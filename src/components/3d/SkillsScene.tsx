@@ -8,27 +8,26 @@ import {
   ContactShadows,
   OrbitControls
 } from '@react-three/drei';
-import { Suspense, useRef, useMemo } from 'react';
+import { useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import portfolioData from '@/data/portfolio.json';
+import { deterministicRange } from '@/lib/deterministic';
 
 const { skills } = portfolioData;
 
 function SkillNode({
-  skillName,
   color,
   position,
   index
 }: {
-  skillName: string;
   color: string;
   position: [number, number, number];
   index: number;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
 
-  const orbitRadius = 4 + Math.random() * 2;
-  const orbitSpeed = 0.2 + Math.random() * 0.3;
+  const orbitRadius = deterministicRange(index * 2 + 1, 4, 6);
+  const orbitSpeed = deterministicRange(index * 2 + 2, 0.2, 0.5);
 
   useFrame((state) => {
     const time = state.clock.elapsedTime * orbitSpeed;
@@ -66,7 +65,7 @@ function SkillNode({
 function HolographicCore() {
   const coreRef = useRef<THREE.Mesh>(null);
 
-  useFrame((state) => {
+  useFrame(() => {
     if (coreRef.current) {
       coreRef.current.rotation.y += 0.005;
       coreRef.current.rotation.x += 0.002;
@@ -148,7 +147,6 @@ export default function SkillsScene() {
           <SkillNode
             key={index}
             index={index}
-            skillName={skill.name}
             color={skill.color}
             position={[x, 0, z]}
           />

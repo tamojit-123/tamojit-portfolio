@@ -1,12 +1,9 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import type { PortfolioData } from '@/types/portfolio';
 import { FaAws, FaDocker, FaNodeJs, FaPython, FaReact } from 'react-icons/fa';
 import { SiMongodb, SiNextdotjs, SiTailwindcss, SiTypescript } from 'react-icons/si';
-
-const SkillsScene = dynamic(() => import('../3d/SkillsScene'), { ssr: false });
 
 interface SkillsProps {
   data: PortfolioData;
@@ -33,7 +30,6 @@ const iconMap: Record<string, React.ComponentType<{ className?: string; style?: 
 
 export default function Skills({ data }: SkillsProps) {
   const { skills } = data;
-  const totalSkills = skills.reduce((acc, cat) => acc + cat.softwareSkills.length, 0);
 
   return (
     <section id="skills" className="section-shell overflow-hidden">

@@ -2,9 +2,10 @@
 
 import { useFrame } from '@react-three/fiber';
 import { Float, Stars, Environment, ContactShadows, OrbitControls } from '@react-three/drei';
-import { Suspense, useRef, useMemo } from 'react';
+import { useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import portfolioData from '@/data/portfolio.json';
+import { deterministicRange, deterministicUnit } from '@/lib/deterministic';
 
 const { projects } = portfolioData;
 
@@ -59,15 +60,16 @@ function ProjectCrystal({
 
 function DataStream() {
   const particles = useMemo(() => {
+    const palette = ['#00f5ff', '#bc13fe', '#ff006e'];
     return Array.from({ length: 60 }, (_, index) => ({
       position: [
-        (Math.random() - 0.5) * 10,
-        (Math.random() - 0.5) * 6,
-        (Math.random() - 0.5) * 5,
+        deterministicRange(index * 6 + 1, -5, 5),
+        deterministicRange(index * 6 + 2, -3, 3),
+        deterministicRange(index * 6 + 3, -2.5, 2.5),
       ] as [number, number, number],
-      color: ['#00f5ff', '#bc13fe', '#ff006e'][Math.floor(Math.random() * 3)],
-      speed: 0.02 + Math.random() * 0.05,
-      offset: Math.random() * Math.PI * 2,
+      color: palette[Math.floor(deterministicUnit(index * 6 + 4) * palette.length)],
+      speed: deterministicRange(index * 6 + 5, 0.02, 0.07),
+      offset: deterministicRange(index * 6 + 6, 0, Math.PI * 2),
     }));
   }, []);
 
@@ -89,7 +91,7 @@ function DataStream() {
 
 export default function ProjectScene() {
   const projectCrystals = useMemo(() => {
-    return projects.map((project, i) => {
+    return projects.map((_, i) => {
       const x = (i % 3) * 2.5 - 2.5;
       const z = Math.floor(i / 3) * -2.5;
       const colors = ['#00f5ff', '#bc13fe', '#ff006e', '#0066ff', '#4285F4'];

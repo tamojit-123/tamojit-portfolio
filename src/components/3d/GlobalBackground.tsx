@@ -1,10 +1,11 @@
 'use client';
 
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Float, Stars, Environment, ContactShadows, OrbitControls } from '@react-three/drei';
+import { Stars, Environment } from '@react-three/drei';
 import { Suspense, useRef, useState, useEffect, useMemo } from 'react';
 import { EffectComposer, Bloom, Noise } from '@react-three/postprocessing';
 import * as THREE from 'three';
+import { deterministicRange } from '@/lib/deterministic';
 
 import HeroScene from './HeroScene';
 import SkillsScene from './SkillsScene';
@@ -19,13 +20,13 @@ function ParticleField() {
     const colors = new Float32Array(count * 3);
 
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 40;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 20;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 40;
+      positions[i * 3] = deterministicRange(i * 4 + 1, -20, 20);
+      positions[i * 3 + 1] = deterministicRange(i * 4 + 2, -10, 10);
+      positions[i * 3 + 2] = deterministicRange(i * 4 + 3, -20, 20);
 
       const color = new THREE.Color();
       color.set('#00f5ff');
-      color.offsetHSL(0, 0, (Math.random() - 0.5) * 0.1);
+      color.offsetHSL(0, 0, deterministicRange(i * 4 + 4, -0.05, 0.05));
 
       colors[i * 3] = color.r;
       colors[i * 3 + 1] = color.g;
