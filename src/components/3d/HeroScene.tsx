@@ -2,11 +2,9 @@
 
 import { useFrame } from '@react-three/fiber';
 import {
-  Sphere,
   MeshDistortMaterial,
   Float,
   Stars,
-  Text,
   PerspectiveCamera,
   Environment,
   ContactShadows,
@@ -15,13 +13,14 @@ import {
 import { useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import portfolioData from '@/data/portfolio.json';
+import { deterministicRange } from '@/lib/deterministic';
 
 const { skills } = portfolioData;
 
 function CentralCore() {
   const coreRef = useRef<THREE.Mesh>(null);
 
-  useFrame((state) => {
+  useFrame(() => {
     if (coreRef.current) {
       coreRef.current.rotation.x += 0.005;
       coreRef.current.rotation.y += 0.005;
@@ -47,20 +46,18 @@ function CentralCore() {
 }
 
 function SkillNode({
-  skill,
   position,
   color,
   index
 }: {
-  skill: any;
   position: [number, number, number];
   color: string;
   index: number
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
 
-  const orbitRadius = 4 + Math.random() * 2;
-  const orbitSpeed = 0.2 + Math.random() * 0.3;
+  const orbitRadius = deterministicRange(index * 2 + 1, 4, 6);
+  const orbitSpeed = deterministicRange(index * 2 + 2, 0.2, 0.5);
 
   useFrame((state) => {
     const time = state.clock.elapsedTime * orbitSpeed;
@@ -143,7 +140,6 @@ export default function HeroScene() {
           <SkillNode
             key={index}
             index={index}
-            skill={skill}
             position={[x, 0, z]}
             color={color}
           />

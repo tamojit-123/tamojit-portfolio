@@ -1,11 +1,8 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import type { PortfolioData } from '@/types/portfolio';
 import { FaExternalLinkAlt, FaFolder, FaGithub } from 'react-icons/fa';
-
-const ProjectScene = dynamic(() => import('../3d/ProjectScene'), { ssr: false });
 
 interface ProjectsProps {
   data: PortfolioData;
