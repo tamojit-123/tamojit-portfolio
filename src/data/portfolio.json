@@ -6,7 +6,7 @@
     "title": "Tamojit Das",
     "logo_name": "Tamojit Das",
     "nickname": "SDE 2 @Allstate",
-    "subTitle": "Software Engineer with 4.5+ years of experience at Allstate India building production agentic AI voice agents (Python, FastAPI, Google ADK, GCP) and customer-facing web platforms (React.js, Java, Spring Boot). Delivered a 70% increase in policy purchases and cut checkout time by 43 seconds.",
+    "subTitle": "Software Engineer with 4.5+ years of experience at Allstate India building production agentic AI voice agents (Python, FastAPI, Google ADK, GCP) and customer-facing web platforms (React.js, Java, Spring Boot).",
     "resumeLink": "https://drive.google.com/file/d/1NzOzo8c6966e3mGCGIgYPAlusaCUaodn/view?usp=sharing",
     "portfolio_repository": "https://github.com/tamojit-123/project-context-map-mcp"
   },
@@ -32,7 +32,7 @@
   ],
   "about": {
     "title": "Software Engineer | Full-Stack & Agentic AI",
-    "description": "Software Engineer with 4.5+ years of experience at Allstate India building production agentic AI voice agents (Python, FastAPI, Google ADK, GCP) and customer-facing web platforms (React.js, Java, Spring Boot). Delivered a 70% increase in policy purchases and cut checkout time by 43 seconds. Skilled in backend APIs, microservices, cloud deployment, and delivering reliable systems in Agile teams.",
+    "description": "Software Engineer with 4.5+ years of experience at Allstate India building production agentic AI voice agents (Python, FastAPI, Google ADK, GCP) and customer-facing web platforms (React.js, Java, Spring Boot). Skilled in backend APIs, microservices, cloud deployment, and delivering reliable systems in Agile teams.",
     "avatar": ""
   },
   "skills": [
@@ -282,8 +282,8 @@
       "company": "Allstate India — Bengaluru, Karnataka, India",
       "duration": "Oct 2023 – Feb 2026",
       "description": [
-        "Enhanced the digital insurance sales journey with React.js, Java, and Spring Boot, driving a 70% increase in policy purchases after launch.",
-        "Built reusable React.js components in a micro-frontend architecture, improving modularity and reducing end-to-end purchase time by 43 seconds.",
+        "Enhanced the digital insurance sales journey with React.js, Java, and Spring Boot, improving user flows and policy purchase experience.",
+        "Built reusable React.js components in a micro-frontend architecture, improving modularity and streamlining the end-to-end purchase flow.",
         "Migrated legacy systems to Spring Boot microservices with RESTful APIs and rebuilt the outdated UI in React.js.",
         "Refactored backend services to Java 17 using TDD and clean code principles.",
         "Handled production support, incident triage, and post-deployment monitoring to maintain high availability."
