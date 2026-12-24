@@ -23,9 +23,9 @@ const socialIcons: Record<string, React.ComponentType<{ className?: string; styl
 export default function Hero({ data }: HeroProps) {
   const { greeting, socialMediaLinks } = data;
   const quickStats = [
-    { value: '4.5+ yrs', label: 'Full-Stack & Agentic AI at Allstate' },
-    { value: '+70%', label: 'Policy purchase growth delivered' },
-    { value: '-43s', label: 'Faster end-to-end checkout flow' },
+    { value: '4.5+ yrs', label: 'Experience at Allstate India' },
+    { value: 'SDE 2', label: 'Agentic AI & Voice Systems' },
+    { value: 'Bengaluru', label: 'Open to connect & collaborate' },
   ];
 
   return (

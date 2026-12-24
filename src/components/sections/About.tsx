@@ -19,8 +19,8 @@ export default function About({ data }: AboutProps) {
 
   const metrics = [
     { value: '4.5+', label: 'Years at Allstate India' },
-    { value: '+70%', label: 'Policy purchase growth' },
-    { value: '-43s', label: 'Faster checkout flow' },
+    { value: 'SDE 2', label: 'Current role' },
+    { value: 'End-to-End', label: 'AI, backend & web delivery' },
   ];
 
   return (
