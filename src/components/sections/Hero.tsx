@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
-import { FaCodeBranch, FaDownload, FaEnvelope, FaExternalLinkAlt, FaGithub, FaLayerGroup, FaLinkedin, FaTwitter } from 'react-icons/fa';
+import { FaDownload, FaEnvelope, FaExternalLinkAlt, FaGithub, FaLinkedin, FaTwitter } from 'react-icons/fa';
 import type { PortfolioData } from '@/types/portfolio';
 import { SiInstagram, SiFacebook, SiYoutube } from 'react-icons/si';
 
@@ -23,9 +23,9 @@ const socialIcons: Record<string, React.ComponentType<{ className?: string; styl
 export default function Hero({ data }: HeroProps) {
   const { greeting, socialMediaLinks } = data;
   const quickStats = [
-    { value: 'Full Stack', label: 'Frontend, backend, cloud-ready' },
-    { value: 'UI Systems', label: 'Design-forward and scalable' },
-    { value: 'Shipping Fast', label: 'From concept to production' },
+    { value: '4.5+ yrs', label: 'Experience at Allstate India' },
+    { value: 'SDE 2', label: 'Agentic AI & Voice Systems' },
+    { value: 'Bengaluru', label: 'Open to connect & collaborate' },
   ];
 
   return (
@@ -41,9 +41,9 @@ export default function Hero({ data }: HeroProps) {
           transition={{ duration: 0.75, delay: 0.15 }}
         >
           <div className="space-y-5">
-            <span className="eyebrow">{greeting.nickname} Developer Portfolio</span>
+            <span className="eyebrow">{greeting.nickname}</span>
             <h1 className="heading-xl max-w-4xl font-semibold">
-              Software engineer building <span className="gradient-text text-glow">futuristic interfaces</span> and resilient full-stack products.
+              {greeting.title} — building <span className="gradient-text text-glow">Agentic AI</span> and full-stack products.
             </h1>
             <p className="max-w-2xl text-base leading-8 text-[var(--text-secondary)] md:text-lg">
               {greeting.subTitle}
@@ -55,14 +55,14 @@ export default function Hero({ data }: HeroProps) {
               <FaDownload />
               Download Resume
             </a>
-            <a href={greeting.portfolio_repository} target="_blank" rel="noopener noreferrer" className="btn-cyber-secondary">
+            <a href="#projects" className="btn-cyber-secondary">
               <FaExternalLinkAlt />
-              Open Featured Repo
+              View Projects
             </a>
           </div>
 
           <div className="flex flex-wrap gap-3">
-            {['React Systems', 'Next.js Architecture', 'Node + APIs', 'Motion + 3D UX'].map((tag) => (
+            {['Agentic AI', 'Python & FastAPI', 'Java & Spring Boot', 'React & Micro-Frontends', 'GCP'].map((tag) => (
               <span key={tag} className="chip">
                 {tag}
               </span>
@@ -86,20 +86,14 @@ export default function Hero({ data }: HeroProps) {
           transition={{ duration: 0.8, delay: 0.3 }}
         >
           <div className="scanlines absolute inset-0 opacity-30" />
-          <div className="relative z-10 flex items-start justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-[0.28em] text-[var(--text-muted)]">Identity</p>
-              <h2 className="mt-3 text-3xl font-semibold text-white">{greeting.title}</h2>
-              <p className="mt-2 max-w-xs text-sm text-[var(--text-secondary)]">
-                Frontend-minded full stack engineer focused on elegant UX, product clarity, and scalable codebases.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs uppercase tracking-[0.2em] text-[var(--accent-cyan)]">
-              Live Signal
-            </div>
+          <div className="relative z-10">
+            <h2 className="text-2xl font-semibold text-white">{data.about.title}</h2>
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">
+              {data.contact.location}
+            </p>
           </div>
 
-          <div className="tech-orbit mt-8 h-[320px] overflow-hidden rounded-[2rem] border border-white/8 bg-[radial-gradient(circle_at_center,rgba(124,247,255,0.1),rgba(10,16,34,0.12)_46%,transparent_78%)] p-3">
+          <div className="tech-orbit mt-6 h-[300px] overflow-hidden rounded-[2rem] border border-white/8 bg-[radial-gradient(circle_at_center,rgba(124,247,255,0.1),rgba(10,16,34,0.12)_46%,transparent_78%)] p-3">
             <DotLottieReact
               src="/Hi.lottie"
               autoplay
@@ -108,24 +102,7 @@ export default function Hero({ data }: HeroProps) {
             />
           </div>
 
-          <div className="relative z-10 mt-8 grid gap-3 sm:grid-cols-2">
-            <div className="panel-soft flex items-start gap-3 p-4">
-              <FaLayerGroup className="mt-1 text-[var(--accent-cyan)]" />
-              <div>
-                <p className="text-sm font-medium text-white">Modern UI Engineering</p>
-                <p className="mt-1 text-sm text-[var(--text-secondary)]">Layouts with better hierarchy, responsiveness, and motion.</p>
-              </div>
-            </div>
-            <div className="panel-soft flex items-start gap-3 p-4">
-              <FaCodeBranch className="mt-1 text-[var(--accent-pink)]" />
-              <div>
-                <p className="text-sm font-medium text-white">Scalable Product Thinking</p>
-                <p className="mt-1 text-sm text-[var(--text-secondary)]">Reusable systems backed by practical delivery speed.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative z-10 mt-8 flex flex-wrap gap-3">
+          <div className="relative z-10 mt-6 flex flex-wrap gap-3">
             {socialMediaLinks.map((social) => {
               const IconComponent = socialIcons[social.fontAwesomeIcon] || FaGithub;
               return (

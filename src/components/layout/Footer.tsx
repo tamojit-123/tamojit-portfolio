@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { FaGithub, FaHeart, FaLinkedin, FaTwitter } from 'react-icons/fa';
+import { FaEnvelope, FaGithub, FaLinkedin, FaTwitter } from 'react-icons/fa';
 import type { SocialLink } from '@/types/portfolio';
 
 interface FooterProps {
@@ -11,13 +11,11 @@ interface FooterProps {
 
 export default function Footer({ logo, socialMediaLinks }: FooterProps) {
   const currentYear = new Date().getFullYear();
-  const footerSocials = socialMediaLinks.filter((social) =>
-    ['Github', 'LinkedIn', 'Twitter'].includes(social.name),
-  );
 
   const iconMap = {
     Github: FaGithub,
     LinkedIn: FaLinkedin,
+    Gmail: FaEnvelope,
     Twitter: FaTwitter,
   };
 
@@ -39,20 +37,13 @@ export default function Footer({ logo, socialMediaLinks }: FooterProps) {
               </motion.a>
 
               <p className="max-w-lg text-sm text-[var(--text-secondary)]">
-                Building immersive, high-performance digital products with modern frontend systems, motion, and scalable engineering.
+                Software Engineer | Full-Stack &amp; Agentic AI · Bengaluru, India
               </p>
-
-              <div className="flex flex-wrap gap-3 text-xs text-[var(--text-muted)]">
-                <span className="chip">Next.js</span>
-                <span className="chip">TypeScript</span>
-                <span className="chip">React Three Fiber</span>
-                <span className="chip">Tailwind CSS</span>
-              </div>
             </div>
 
             <div className="space-y-5">
               <div className="flex flex-wrap gap-4 text-sm text-[var(--text-secondary)]">
-                {['Home', 'About', 'Skills', 'Projects', 'Experience', 'Contact'].map((link) => (
+                {['About', 'Experience', 'Projects', 'Skills', 'Education', 'Contact'].map((link) => (
                   <a key={link} href={`#${link.toLowerCase()}`} className="transition-colors hover:text-white">
                     {link}
                   </a>
@@ -60,7 +51,7 @@ export default function Footer({ logo, socialMediaLinks }: FooterProps) {
               </div>
 
               <div className="flex gap-3">
-                {footerSocials.map((social) => {
+                {socialMediaLinks.map((social) => {
                   const Icon = iconMap[social.name as keyof typeof iconMap] ?? FaGithub;
 
                   return (
@@ -83,9 +74,7 @@ export default function Footer({ logo, socialMediaLinks }: FooterProps) {
           </div>
 
           <div className="mt-8 flex flex-col gap-3 border-t border-white/8 pt-6 text-sm text-[var(--text-muted)] md:flex-row md:items-center md:justify-between">
-            <p className="flex items-center gap-2">
-              Crafted with <FaHeart className="text-[var(--accent-pink)]" /> by Tamojit Das
-            </p>
+            <p>Tamojit Das</p>
             <p>© {currentYear} All rights reserved.</p>
           </div>
         </div>

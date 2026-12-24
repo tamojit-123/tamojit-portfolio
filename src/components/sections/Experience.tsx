@@ -17,9 +17,9 @@ export default function Experience({ data }: ExperienceProps) {
 
       <div className="container-custom relative z-10">
         <div className="section-header">
-          <span className="eyebrow">Career Path</span>
+          <span className="eyebrow">Experience</span>
           <h2 className="heading-lg mt-5 font-semibold">
-            Experience organized as a <span className="gradient-text">clear delivery timeline</span>.
+            Work <span className="gradient-text">history</span>
           </h2>
         </div>
 
@@ -46,8 +46,7 @@ export default function Experience({ data }: ExperienceProps) {
                       <FaBriefcase className="text-white" />
                     </div>
                     <div>
-                      <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">Role</p>
-                      <h3 className="mt-1 text-xl font-semibold text-[var(--text-primary)]">{job.title}</h3>
+                      <h3 className="text-xl font-semibold text-[var(--text-primary)]">{job.title}</h3>
                       <p className="mt-1 text-[var(--accent-cyan)]">{job.company}</p>
                     </div>
                   </div>

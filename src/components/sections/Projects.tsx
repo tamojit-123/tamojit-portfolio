@@ -19,13 +19,10 @@ export default function Projects({ data }: ProjectsProps) {
     <section id="projects" className="section-shell overflow-hidden">
       <div className="container-custom relative z-10">
         <div className="section-header">
-          <span className="eyebrow">Selected Work</span>
+          <span className="eyebrow">Projects</span>
           <h2 className="heading-lg mt-5 font-semibold">
-            Product concepts shaped into <span className="gradient-text">launch-ready experiences</span>.
+            Selected <span className="gradient-text">open-source work</span>
           </h2>
-          <p className="mt-5 text-[var(--text-secondary)]">
-            The layout gives each project room to breathe, with stronger hierarchy between outcome, stack, and links.
-          </p>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-2">
@@ -43,11 +40,11 @@ export default function Projects({ data }: ProjectsProps) {
                 transition={{ duration: 0.5, delay: index * 0.1 }}
                 whileHover={{ scale: 1.015 }}
               >
-                <div className="relative h-52 overflow-hidden border-b border-white/8 bg-[radial-gradient(circle_at_top_left,rgba(124,247,255,0.18),transparent_36%),radial-gradient(circle_at_bottom_right,rgba(139,92,246,0.18),transparent_34%),linear-gradient(180deg,rgba(15,22,49,0.94),rgba(8,12,25,0.96))]">
+                <div className="relative h-40 overflow-hidden border-b border-white/8 bg-[radial-gradient(circle_at_top_left,rgba(124,247,255,0.18),transparent_36%),radial-gradient(circle_at_bottom_right,rgba(139,92,246,0.18),transparent_34%),linear-gradient(180deg,rgba(15,22,49,0.94),rgba(8,12,25,0.96))]">
                   <div className="absolute inset-0 cyber-grid opacity-30" />
-                  <div className="absolute left-6 top-6 flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-3 py-2 text-xs uppercase tracking-[0.24em] text-[var(--text-secondary)]">
+                  <div className="absolute left-6 top-6 flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-3 py-2 text-xs uppercase tracking-[0.2em] text-[var(--text-secondary)]">
                     <FaFolder className="text-[var(--accent-cyan)]" />
-                    Project Signal
+                    Project {index + 1}
                   </div>
                   <div className="absolute bottom-6 left-6 right-6 flex flex-wrap gap-2">
                     {project.technologies.slice(0, 3).map((tech) => (
@@ -86,17 +83,10 @@ export default function Projects({ data }: ProjectsProps) {
 
                 <div className="p-6 md:p-7">
                   <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.24em] text-[var(--text-muted)]">Case Study {index + 1}</p>
-                      <h3 className="mt-3 text-2xl font-semibold text-[var(--text-primary)]">
-                        {project.name}
-                      </h3>
-                    </div>
-                    {hasRepoLink ? (
-                      <a href={project.repository} target="_blank" rel="noopener noreferrer" className="chip whitespace-nowrap">
-                        Source
-                      </a>
-                    ) : (
+                    <h3 className="text-2xl font-semibold text-[var(--text-primary)]">
+                      {project.name}
+                    </h3>
+                    {!hasRepoLink && (
                       <span className="chip whitespace-nowrap opacity-60">Coming Soon</span>
                     )}
                   </div>

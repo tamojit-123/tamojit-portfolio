@@ -11,6 +11,10 @@ interface TestimonialsProps {
 export default function Testimonials({ data }: TestimonialsProps) {
   const { testimonials } = data;
 
+  if (testimonials.length === 0) {
+    return null;
+  }
+
   return (
     <section id="testimonials" className="section-shell overflow-hidden">
       <div className="absolute inset-0 cyber-grid opacity-10" />
