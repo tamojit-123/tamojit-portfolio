@@ -2,27 +2,157 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 import { BallCollider, CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
-import { NATURE_ROCKS, NATURE_TREES } from '../worldObstacles';
+import { getTerrainHeight } from '../terrainHeight';
+import { worldLiveState } from '../worldLiveState';
+import {
+  CAMP_CENTER,
+  NATURE_ROCKS,
+  NATURE_TREES,
+  type TreeSpecies,
+} from '../worldObstacles';
 import { WORLD_ZONES } from '../worldZones';
+import InstancedGltfGroup, { type InstanceTransform } from './InstancedGltfGroup';
+import { NATURE_MODEL_PATHS } from './natureGltf';
 
-const FIREFLY_COUNT = 120;
+const EMBER_COUNT = 26;
+const MUSHROOM_COUNT = 28;
+
+function toTreeTransforms(species: TreeSpecies): InstanceTransform[] {
+  return NATURE_TREES.filter((t) => t.species === species).map((t) => ({
+    x: t.x,
+    y: t.y - 0.12,
+    z: t.z,
+    sx: t.scale,
+    sy: t.scale,
+    sz: t.scale,
+    rotY: t.rotY,
+  }));
+}
 
 export default function NatureProps({ visible }: { visible: boolean }) {
-  const trunkRef = useRef<THREE.InstancedMesh>(null);
-  const foliageLowRef = useRef<THREE.InstancedMesh>(null);
-  const foliageHighRef = useRef<THREE.InstancedMesh>(null);
-  const rockRef = useRef<THREE.InstancedMesh>(null);
-  const firefliesRef = useRef<THREE.Points>(null);
+  const { scene: tentScene } = useGLTF(NATURE_MODEL_PATHS.tentOpen);
+  const { scene: campfireScene } = useGLTF(NATURE_MODEL_PATHS.campfire);
+  const { scene: logStackScene } = useGLTF(NATURE_MODEL_PATHS.logStack);
+  const { scene: stumpScene } = useGLTF(NATURE_MODEL_PATHS.stumpRound);
 
-  const fireflyGeo = useMemo(() => {
-    const positions = new Float32Array(FIREFLY_COUNT * 3);
-    for (let i = 0; i < FIREFLY_COUNT; i++) {
-      positions[i * 3] = deterministicRange(i * 7 + 11, -110, 110);
-      positions[i * 3 + 1] = deterministicRange(i * 7 + 12, 1.5, 9.5);
-      positions[i * 3 + 2] = deterministicRange(i * 7 + 13, -110, 110);
+  const flameRef = useRef<THREE.Group>(null);
+  const fireLightRef = useRef<THREE.PointLight>(null);
+  const embersRef = useRef<THREE.Points>(null);
+  const lanternMatRefs = useRef<Array<THREE.MeshStandardMaterial | null>>([]);
+  const cabinWindowMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  const campY = useMemo(() => getTerrainHeight(CAMP_CENTER.x, CAMP_CENTER.z), []);
+
+  const pineItems = useMemo(() => toTreeTransforms('pine'), []);
+  const pineTallItems = useMemo(() => toTreeTransforms('pineTall'), []);
+  const oakItems = useMemo(() => toTreeTransforms('oak'), []);
+  const defaultItems = useMemo(() => toTreeTransforms('default'), []);
+  const plateauItems = useMemo(() => toTreeTransforms('plateau'), []);
+
+  const rockLargeItems = useMemo<InstanceTransform[]>(
+    () =>
+      NATURE_ROCKS.filter((r) => r.variant === 'large').map((r) => ({
+        x: r.x,
+        y: r.y - 0.1,
+        z: r.z,
+        sx: r.sx,
+        sy: r.sy,
+        sz: r.sz,
+        rotY: r.rotY,
+      })),
+    []
+  );
+  const rockSmallItems = useMemo<InstanceTransform[]>(
+    () =>
+      NATURE_ROCKS.filter((r) => r.variant === 'small').map((r) => ({
+        x: r.x,
+        y: r.y - 0.08,
+        z: r.z,
+        sx: r.sx,
+        sy: r.sy,
+        sz: r.sz,
+        rotY: r.rotY,
+      })),
+    []
+  );
+
+  // Shaded glowing mushroom groves scattered near trees
+  const mushroomItems = useMemo<InstanceTransform[]>(() => {
+    return Array.from({ length: MUSHROOM_COUNT }, (_, i) => {
+      const base = NATURE_TREES[(i * 5) % NATURE_TREES.length];
+      const ang = deterministicRange(i * 4 + 1, 0, Math.PI * 2);
+      const rad = deterministicRange(i * 4 + 2, 1.8, 3.8);
+      const x = base.x + Math.cos(ang) * rad;
+      const z = base.z + Math.sin(ang) * rad;
+      const s = deterministicRange(i * 4 + 3, 1.0, 1.8);
+      return {
+        x,
+        y: getTerrainHeight(x, z) - 0.04,
+        z,
+        sx: s,
+        sy: s,
+        sz: s,
+        rotY: deterministicRange(i * 4 + 4, 0, Math.PI * 2),
+      };
+    });
+  }, []);
+
+  const tentClone = useMemo(() => {
+    const c = tentScene.clone(true);
+    c.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    return c;
+  }, [tentScene]);
+
+  const campfireClone = useMemo(() => {
+    const c = campfireScene.clone(true);
+    c.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    return c;
+  }, [campfireScene]);
+
+  const logStackClone = useMemo(() => {
+    const c = logStackScene.clone(true);
+    c.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    return c;
+  }, [logStackScene]);
+
+  const stumpClones = useMemo(() => {
+    return [0, 1, 2].map(() => {
+      const c = stumpScene.clone(true);
+      c.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      return c;
+    });
+  }, [stumpScene]);
+
+  const emberGeo = useMemo(() => {
+    const positions = new Float32Array(EMBER_COUNT * 3);
+    for (let i = 0; i < EMBER_COUNT; i++) {
+      positions[i * 3] = deterministicRange(i * 3 + 1, -0.45, 0.45);
+      positions[i * 3 + 1] = deterministicRange(i * 3 + 2, 0.2, 2.8);
+      positions[i * 3 + 2] = deterministicRange(i * 3 + 3, -0.45, 0.45);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -30,48 +160,46 @@ export default function NatureProps({ visible }: { visible: boolean }) {
   }, []);
 
   useEffect(() => {
-    const dummy = new THREE.Object3D();
-
-    NATURE_TREES.forEach((t, i) => {
-      dummy.position.set(t.x, t.y + 1.1 * t.scale, t.z);
-      dummy.rotation.set(0, t.rotY, 0);
-      dummy.scale.set(t.scale, t.scale, t.scale);
-      dummy.updateMatrix();
-      trunkRef.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(t.x, t.y + 2.7 * t.scale, t.z);
-      dummy.updateMatrix();
-      foliageLowRef.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(t.x, t.y + 4.1 * t.scale, t.z);
-      dummy.scale.set(t.scale * 0.72, t.scale * 0.82, t.scale * 0.72);
-      dummy.updateMatrix();
-      foliageHighRef.current?.setMatrixAt(i, dummy.matrix);
-    });
-
-    if (trunkRef.current) trunkRef.current.instanceMatrix.needsUpdate = true;
-    if (foliageLowRef.current) foliageLowRef.current.instanceMatrix.needsUpdate = true;
-    if (foliageHighRef.current) foliageHighRef.current.instanceMatrix.needsUpdate = true;
-
-    NATURE_ROCKS.forEach((r, i) => {
-      dummy.position.set(r.x, r.y + r.sy * 0.35, r.z);
-      dummy.rotation.set(0, r.rotY, 0);
-      dummy.scale.set(r.sx, r.sy, r.sz);
-      dummy.updateMatrix();
-      rockRef.current?.setMatrixAt(i, dummy.matrix);
-    });
-
-    if (rockRef.current) rockRef.current.instanceMatrix.needsUpdate = true;
-
     return () => {
-      fireflyGeo.dispose();
+      emberGeo.dispose();
     };
-  }, [fireflyGeo]);
+  }, [emberGeo]);
 
-  useFrame((state) => {
-    if (!visible || !firefliesRef.current) return;
-    firefliesRef.current.position.y = Math.sin(state.clock.elapsedTime * 0.65) * 0.45;
-    firefliesRef.current.rotation.y = state.clock.elapsedTime * 0.02;
+  useFrame((state, delta) => {
+    if (!visible) return;
+    const t = state.clock.elapsedTime;
+    const dt = Math.min(delta, 0.05);
+    const night = worldLiveState.dayNightFactor;
+
+    // Flickering campfire flame & warm bounce light
+    if (flameRef.current) {
+      const flicker = 0.88 + Math.sin(t * 11) * 0.12 + Math.sin(t * 19) * 0.06;
+      flameRef.current.scale.set(1, flicker, 1);
+      flameRef.current.rotation.y = t * 1.4;
+    }
+    if (fireLightRef.current) {
+      fireLightRef.current.intensity =
+        (1.6 + night * 3.8) * (0.9 + Math.sin(t * 12.5) * 0.12);
+    }
+
+    // Rising campfire embers
+    const posAttr = embersRef.current?.geometry.attributes.position as THREE.BufferAttribute | undefined;
+    if (posAttr) {
+      for (let i = 0; i < EMBER_COUNT; i++) {
+        let py = posAttr.getY(i) + dt * (0.85 + (i % 3) * 0.25);
+        if (py > 3.2) py = 0.22;
+        posAttr.setY(i, py);
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    // Brighten lanterns & cabin window at dusk/night
+    for (const mat of lanternMatRefs.current) {
+      if (mat) mat.emissiveIntensity = 1.6 + night * 2.8;
+    }
+    if (cabinWindowMatRef.current) {
+      cabinWindowMatRef.current.emissiveIntensity = 1.1 + night * 2.6;
+    }
   });
 
   return (
@@ -82,17 +210,22 @@ export default function NatureProps({ visible }: { visible: boolean }) {
           {NATURE_TREES.map((t, i) => (
             <CylinderCollider
               key={`tree-${i}`}
-              args={[1.2 * t.scale, 0.36 * t.scale]}
-              position={[t.x, t.y + 1.2 * t.scale, t.z]}
+              args={[1.4 * t.scale, 0.34 * t.scale]}
+              position={[t.x, t.y + 1.4 * t.scale, t.z]}
             />
           ))}
           {NATURE_ROCKS.map((r, i) => (
             <BallCollider
               key={`rock-${i}`}
-              args={[0.72 * Math.max(r.sx, r.sz)]}
-              position={[r.x, r.y + r.sy * 0.35, r.z]}
+              args={[0.58 * Math.max(r.sx, r.sz)]}
+              position={[r.x, r.y + r.sy * 0.28, r.z]}
             />
           ))}
+          {/* Cabin collider at campsite */}
+          <CuboidCollider
+            args={[2.4, 2.0, 2.6]}
+            position={[CAMP_CENTER.x - 4.8, campY + 2.0, CAMP_CENTER.z - 2.6]}
+          />
           {WORLD_ZONES.map((zone) => {
             const [x, z] = zone.position;
             const angle = Math.atan2(-x, -z);
@@ -110,40 +243,137 @@ export default function NatureProps({ visible }: { visible: boolean }) {
         </RigidBody>
       )}
 
-      {/* Instanced low-poly pine trees */}
-      <instancedMesh ref={trunkRef} args={[undefined, undefined, NATURE_TREES.length]} castShadow>
-        <cylinderGeometry args={[0.24, 0.34, 2.2, 6]} />
-        <meshStandardMaterial color="#5c4033" roughness={0.95} />
-      </instancedMesh>
-      <instancedMesh ref={foliageLowRef} args={[undefined, undefined, NATURE_TREES.length]} castShadow receiveShadow>
-        <coneGeometry args={[1.55, 2.6, 6]} />
-        <meshStandardMaterial color="#215e3b" roughness={0.9} />
-      </instancedMesh>
-      <instancedMesh ref={foliageHighRef} args={[undefined, undefined, NATURE_TREES.length]} castShadow>
-        <coneGeometry args={[1.45, 2.5, 6]} />
-        <meshStandardMaterial color="#2f7a4d" roughness={0.85} />
-      </instancedMesh>
+      {/* Multi-species Kenney Nature GLB trees */}
+      <InstancedGltfGroup url={NATURE_MODEL_PATHS.treePine} items={pineItems} />
+      <InstancedGltfGroup url={NATURE_MODEL_PATHS.treePineTall} items={pineTallItems} />
+      <InstancedGltfGroup url={NATURE_MODEL_PATHS.treeOak} items={oakItems} />
+      <InstancedGltfGroup url={NATURE_MODEL_PATHS.treeDefault} items={defaultItems} />
+      <InstancedGltfGroup url={NATURE_MODEL_PATHS.treePlateau} items={plateauItems} />
 
-      {/* Instanced boulders */}
-      <instancedMesh ref={rockRef} args={[undefined, undefined, NATURE_ROCKS.length]} castShadow receiveShadow>
-        <dodecahedronGeometry args={[0.85, 0]} />
-        <meshStandardMaterial color="#6c756b" roughness={0.95} metalness={0.05} />
-      </instancedMesh>
+      {/* Kenney Nature GLB boulders & rocky outcrops */}
+      <InstancedGltfGroup url={NATURE_MODEL_PATHS.rockLarge} items={rockLargeItems} />
+      <InstancedGltfGroup url={NATURE_MODEL_PATHS.rockSmall} items={rockSmallItems} />
 
-      {/* Wooden pavilion markers behind each zone */}
-      {WORLD_ZONES.map((zone) => {
+      {/* Glowing red forest mushrooms */}
+      <InstancedGltfGroup
+        url={NATURE_MODEL_PATHS.mushroomRed}
+        items={mushroomItems}
+        castShadow={false}
+        emissive="#fb7185"
+        emissiveIntensity={0.45}
+      />
+
+      {/* === Cozy Cabin & Campsite Landmark === */}
+      <group position={[CAMP_CENTER.x, campY, CAMP_CENTER.z]}>
+        {/* Campfire stones + animated flame + embers */}
+        <group position={[0.4, 0, 1.2]}>
+          <primitive object={campfireClone} scale={[2.2, 2.2, 2.2]} />
+          <group ref={flameRef} position={[0, 0.35, 0]}>
+            <mesh position={[0, 0.35, 0]}>
+              <coneGeometry args={[0.38, 0.95, 7]} />
+              <meshBasicMaterial color="#fb923c" />
+            </mesh>
+            <mesh position={[0, 0.25, 0]}>
+              <coneGeometry args={[0.22, 0.65, 6]} />
+              <meshBasicMaterial color="#fef08a" />
+            </mesh>
+          </group>
+          <pointLight
+            ref={fireLightRef}
+            position={[0, 1.4, 0]}
+            color="#ff9b42"
+            intensity={2.2}
+            distance={22}
+          />
+          <points ref={embersRef} geometry={emberGeo}>
+            <pointsMaterial
+              size={0.14}
+              color="#fde047"
+              transparent
+              opacity={0.9}
+              sizeAttenuation
+              depthWrite={false}
+            />
+          </points>
+        </group>
+
+        {/* Open explorer tent */}
+        <primitive
+          object={tentClone}
+          position={[4.2, 0, -1.6]}
+          rotation={[0, -Math.PI * 0.68, 0]}
+          scale={[2.6, 2.6, 2.6]}
+        />
+
+        {/* Woodpile stack */}
+        <primitive
+          object={logStackClone}
+          position={[-1.4, 0, -2.5]}
+          rotation={[0, 0.4, 0]}
+          scale={[2.4, 2.4, 2.4]}
+        />
+
+        {/* Three tree stump seats around the campfire */}
+        {[
+          [-1.3, 0, 2.3],
+          [2.1, 0, 2.6],
+          [0.3, 0, -0.8],
+        ].map(([sx, sy, sz], i) => (
+          <primitive
+            key={`stump-${i}`}
+            object={stumpClones[i]}
+            position={[sx, sy, sz]}
+            scale={[2.1, 2.1, 2.1]}
+          />
+        ))}
+
+        {/* Timber A-frame forest cabin */}
+        <group position={[-4.8, 0, -2.6]} rotation={[0, 0.35, 0]}>
+          {/* Stone foundation */}
+          <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
+            <boxGeometry args={[4.8, 0.5, 5.2]} />
+            <meshStandardMaterial color="#6b7280" roughness={0.95} />
+          </mesh>
+          {/* Log cabin walls */}
+          <mesh position={[0, 1.8, 0]} castShadow receiveShadow>
+            <boxGeometry args={[4.2, 2.6, 4.6]} />
+            <meshStandardMaterial color="#7c4f31" roughness={0.9} />
+          </mesh>
+          {/* Steep pitched timber roof */}
+          <mesh position={[0, 4.0, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+            <coneGeometry args={[4.1, 2.6, 4]} />
+            <meshStandardMaterial color="#3c2a1e" roughness={0.85} />
+          </mesh>
+          {/* Cozy warm glowing window */}
+          <mesh position={[0, 1.9, 2.32]}>
+            <boxGeometry args={[1.3, 1.0, 0.08]} />
+            <meshStandardMaterial
+              ref={cabinWindowMatRef}
+              color="#fef3c7"
+              emissive="#fbbf24"
+              emissiveIntensity={1.4}
+            />
+          </mesh>
+          {/* Stone chimney */}
+          <mesh position={[1.2, 4.5, -1.0]} castShadow>
+            <boxGeometry args={[0.7, 2.2, 0.7]} />
+            <meshStandardMaterial color="#57534e" roughness={0.95} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Wooden pavilion markers behind each portfolio zone */}
+      {WORLD_ZONES.map((zone, zIdx) => {
         const [x, z] = zone.position;
         const angle = Math.atan2(-x, -z);
         const offsetX = x - Math.sin(angle) * 5.2;
         const offsetZ = z - Math.cos(angle) * 5.2;
         return (
           <group key={zone.id} position={[offsetX, zone.elevation, offsetZ]} rotation={[0, angle, 0]}>
-            {/* Wooden platform */}
             <mesh position={[0, 0.16, 0]} receiveShadow>
               <boxGeometry args={[4.6, 0.32, 3.2]} />
               <meshStandardMaterial color="#704a30" roughness={0.9} />
             </mesh>
-            {/* Four corner posts */}
             {[
               [-1.9, 1.5, -1.2],
               [1.9, 1.5, -1.2],
@@ -155,31 +385,24 @@ export default function NatureProps({ visible }: { visible: boolean }) {
                 <meshStandardMaterial color="#4e3422" roughness={0.9} />
               </mesh>
             ))}
-            {/* Pitched cabin roof */}
             <mesh position={[0, 3.3, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
               <coneGeometry args={[3.4, 1.5, 4]} />
               <meshStandardMaterial color="#3c2a1e" roughness={0.85} />
             </mesh>
-            {/* Warm lantern glow */}
             <mesh position={[0, 2.35, 0]}>
-              <sphereGeometry args={[0.24, 10, 10]} />
-              <meshStandardMaterial color="#fef3c7" emissive={zone.natureColor} emissiveIntensity={2.0} />
+              <sphereGeometry args={[0.26, 10, 10]} />
+              <meshStandardMaterial
+                ref={(el) => {
+                  lanternMatRefs.current[zIdx] = el;
+                }}
+                color="#fef3c7"
+                emissive={zone.natureColor}
+                emissiveIntensity={2.0}
+              />
             </mesh>
           </group>
         );
       })}
-
-      {/* Floating fireflies */}
-      <points ref={firefliesRef} geometry={fireflyGeo}>
-        <pointsMaterial
-          size={0.18}
-          color="#fef08a"
-          transparent
-          opacity={0.85}
-          sizeAttenuation
-          depthWrite={false}
-        />
-      </points>
     </group>
   );
 }

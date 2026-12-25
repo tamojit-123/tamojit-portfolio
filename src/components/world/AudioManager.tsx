@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { worldLiveState } from './worldLiveState';
+import { CAMP_CENTER, LAKE_CENTER, WATERFALL_POS } from './worldObstacles';
 
 interface AudioGraph {
   ctx: AudioContext;
@@ -18,6 +19,9 @@ interface AudioGraph {
   bikeHarmonic: OscillatorNode;
   bikeFilter: BiquadFilterNode;
   bikeGain: GainNode;
+  // Proximity environmental audio (Nature)
+  waterGain: GainNode;
+  fireGain: GainNode;
   // Tron synthwave sequencer targets
   tronBassOsc: OscillatorNode;
   tronArpOsc: OscillatorNode;
@@ -107,6 +111,36 @@ function initAudioGraph(): AudioGraph | null {
   roverGain.connect(natureGain);
   roverOsc.start();
 
+  // Proximity waterfall / lake running water ambience
+  const waterSrc = ctx.createBufferSource();
+  waterSrc.buffer = createSoftWindBuffer(ctx, 4);
+  waterSrc.loop = true;
+  const waterFilter = ctx.createBiquadFilter();
+  waterFilter.type = 'bandpass';
+  waterFilter.frequency.value = 680;
+  waterFilter.Q.value = 0.7;
+  const waterGain = ctx.createGain();
+  waterGain.gain.value = 0.0;
+  waterSrc.connect(waterFilter);
+  waterFilter.connect(waterGain);
+  waterGain.connect(natureGain);
+  waterSrc.start();
+
+  // Proximity campfire warm hiss & crackle bed
+  const fireSrc = ctx.createBufferSource();
+  fireSrc.buffer = createSoftWindBuffer(ctx, 3);
+  fireSrc.loop = true;
+  const fireFilter = ctx.createBiquadFilter();
+  fireFilter.type = 'bandpass';
+  fireFilter.frequency.value = 1150;
+  fireFilter.Q.value = 1.6;
+  const fireGain = ctx.createGain();
+  fireGain.gain.value = 0.0;
+  fireSrc.connect(fireFilter);
+  fireFilter.connect(fireGain);
+  fireGain.connect(natureGain);
+  fireSrc.start();
+
   // ================= TRON BUS (synthwave bass pulse + arpeggio + turbine) =================
   const tronGain = ctx.createGain();
   tronGain.gain.value = 0;
@@ -181,6 +215,8 @@ function initAudioGraph(): AudioGraph | null {
     bikeHarmonic,
     bikeFilter,
     bikeGain,
+    waterGain,
+    fireGain,
     tronBassOsc,
     tronArpOsc,
     tronArpGain,
@@ -366,6 +402,20 @@ export default function AudioManager() {
       g.bikeHarmonic.frequency.setTargetAtTime(bikeBase * 2, now, 0.07);
       g.bikeFilter.frequency.setTargetAtTime(220 + speedNorm * 720 + boostBump * 240, now, 0.07);
       g.bikeGain.gain.setTargetAtTime(0.02 + speedNorm * 0.095, now, 0.07);
+
+      // Proximity environmental audio (waterfall/lake + campfire) in Nature mode
+      const px = worldLiveState.playerX;
+      const pz = worldLiveState.playerZ;
+      const distWaterfall = Math.hypot(px - WATERFALL_POS.x, pz - WATERFALL_POS.z);
+      const distLake = Math.hypot(px - LAKE_CENTER.x, pz - LAKE_CENTER.z);
+      const waterDist = Math.min(distWaterfall, distLake);
+      const waterProx = Math.max(0, 1 - waterDist / 46);
+      g.waterGain.gain.setTargetAtTime(waterProx * waterProx * 0.28, now, 0.12);
+
+      const distCamp = Math.hypot(px - CAMP_CENTER.x, pz - CAMP_CENTER.z);
+      const fireProx = Math.max(0, 1 - distCamp / 26);
+      const crackle = fireProx > 0.05 ? 0.75 + Math.random() * 0.5 : 0;
+      g.fireGain.gain.setTargetAtTime(fireProx * fireProx * 0.22 * crackle, now, 0.08);
 
       // Jump whoosh detection
       if (worldLiveState.jumpCounter !== prevJumpRef.current) {

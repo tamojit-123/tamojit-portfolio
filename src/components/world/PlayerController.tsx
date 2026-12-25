@@ -300,6 +300,8 @@ export default function PlayerController({
     worldLiveState.boosting = keysRef.current.has('shift') || worldStore.mobileInput.boost;
     worldLiveState.grounded = grounded;
     worldLiveState.inWater = inWater;
+    worldLiveState.playerX = translation.x;
+    worldLiveState.playerZ = translation.z;
 
     // Throttled readout update (~5 Hz) to avoid React re-renders per frame
     if (onReadout && state.clock.elapsedTime - lastReadoutAtRef.current > 0.2) {

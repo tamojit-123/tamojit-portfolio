@@ -1,9 +1,6 @@
 import { create } from 'zustand';
 
-export interface MobileInput {
-  forward: number;
-  turn: number;
-}
+export type DayPhase = 'day' | 'dusk' | 'night' | 'auto';
 
 export interface MobileInput {
   forward: number;
@@ -34,6 +31,7 @@ interface WorldState {
   teleportZoneId: string | null;
   teleportTarget: TeleportTarget | null;
   introActive: boolean;
+  dayPhase: DayPhase;
   setActiveZone: (zone: string | null) => void;
   setOpenPanel: (panel: string | null) => void;
   markZoneVisited: (zone: string) => void;
@@ -47,8 +45,12 @@ interface WorldState {
   clearTeleportTarget: () => void;
   finishTeleport: () => void;
   setIntroActive: (active: boolean) => void;
+  setDayPhase: (phase: DayPhase) => void;
+  cycleDayPhase: () => void;
   resetWorld: () => void;
 }
+
+const DAY_PHASE_ORDER: DayPhase[] = ['day', 'dusk', 'night', 'auto'];
 
 export const useWorldStore = create<WorldState>((set) => ({
   activeZone: null,
@@ -60,6 +62,7 @@ export const useWorldStore = create<WorldState>((set) => ({
   teleportZoneId: null,
   teleportTarget: null,
   introActive: true,
+  dayPhase: 'day',
 
   setActiveZone: (zone) => set({ activeZone: zone }),
 
@@ -106,6 +109,14 @@ export const useWorldStore = create<WorldState>((set) => ({
 
   setIntroActive: (active) => set({ introActive: active }),
 
+  setDayPhase: (phase) => set({ dayPhase: phase }),
+
+  cycleDayPhase: () =>
+    set((state) => {
+      const idx = DAY_PHASE_ORDER.indexOf(state.dayPhase);
+      return { dayPhase: DAY_PHASE_ORDER[(idx + 1) % DAY_PHASE_ORDER.length] };
+    }),
+
   resetWorld: () =>
     set({
       activeZone: null,
@@ -117,5 +128,6 @@ export const useWorldStore = create<WorldState>((set) => ({
       teleportZoneId: null,
       teleportTarget: null,
       introActive: true,
+      dayPhase: 'day',
     }),
 }));

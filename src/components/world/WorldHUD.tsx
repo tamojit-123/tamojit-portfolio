@@ -2,8 +2,9 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { FaArrowLeft, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
+import { FaArrowLeft, FaClock, FaMoon, FaSun, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import ThemeToggle from '@/components/theme/ThemeToggle';
+import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import type { PlayerReadout } from './PlayerController';
 import PortfolioPanel from './PortfolioPanel';
@@ -23,10 +24,13 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
   const visitedZones = useWorldStore((state) => state.visitedZones);
   const soundEnabled = useWorldStore((state) => state.soundEnabled);
   const introActive = useWorldStore((state) => state.introActive);
+  const dayPhase = useWorldStore((state) => state.dayPhase);
+  const theme = useThemeStore((state) => state.theme);
   const setOpenPanel = useWorldStore((state) => state.setOpenPanel);
   const markZoneVisited = useWorldStore((state) => state.markZoneVisited);
   const toggleSound = useWorldStore((state) => state.toggleSound);
   const setIntroActive = useWorldStore((state) => state.setIntroActive);
+  const cycleDayPhase = useWorldStore((state) => state.cycleDayPhase);
 
   const activeZoneInfo = activeZone
     ? WORLD_ZONES.find((z) => z.id === activeZone) ?? null
@@ -113,6 +117,24 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
           <span className="hidden rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg sm:inline-flex">
             {visitedZones.length}/{WORLD_ZONES.length}
           </span>
+          {theme === 'nature' && (
+            <button
+              type="button"
+              onClick={cycleDayPhase}
+              aria-label={`Time of day: ${dayPhase}. Click to cycle.`}
+              title={`Time of day: ${dayPhase}`}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-medium capitalize text-[var(--text-primary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)]"
+            >
+              {dayPhase === 'night' ? (
+                <FaMoon aria-hidden="true" className="text-[var(--accent-cyan)]" />
+              ) : dayPhase === 'auto' ? (
+                <FaClock aria-hidden="true" className="text-[var(--accent-cyan)]" />
+              ) : (
+                <FaSun aria-hidden="true" className="text-amber-300" />
+              )}
+              <span className="hidden sm:inline">{dayPhase}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleSound}
