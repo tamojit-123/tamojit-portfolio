@@ -372,6 +372,8 @@ export default function AudioManager() {
   const prevJumpRef = useRef<number>(worldLiveState.jumpCounter);
   const prevSplashRef = useRef<number>(worldLiveState.waterEntryCounter);
   const prevBoostPadRef = useRef<number>(worldLiveState.boostPadCounter);
+  const prevCollectRef = useRef<number>(worldLiveState.collectCounter);
+  const prevCheckpointRef = useRef<number>(worldLiveState.checkpointCounter);
 
   // Initialize & smoothly crossfade theme buses
   useEffect(() => {
@@ -453,6 +455,18 @@ export default function AudioManager() {
       if (worldLiveState.boostPadCounter !== prevBoostPadRef.current) {
         prevBoostPadRef.current = worldLiveState.boostPadCounter;
         playBoostPad(g, useThemeStore.getState().theme);
+      }
+
+      // Collectible sparkle chime
+      if (worldLiveState.collectCounter !== prevCollectRef.current) {
+        prevCollectRef.current = worldLiveState.collectCounter;
+        playChime(g, 783.99, 0.28);
+      }
+
+      // Race checkpoint chime
+      if (worldLiveState.checkpointCounter !== prevCheckpointRef.current) {
+        prevCheckpointRef.current = worldLiveState.checkpointCounter;
+        playChime(g, 587.33, 0.22);
       }
     }, 60);
 

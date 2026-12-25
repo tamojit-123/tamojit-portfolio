@@ -1,16 +1,19 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FaArrowLeft, FaClock, FaMoon, FaSun, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
+import { FaArrowLeft, FaClock, FaFlagCheckered, FaGem, FaMoon, FaSun, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import ThemeToggle from '@/components/theme/ThemeToggle';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
+import { TOTAL_CHECKPOINTS, TOTAL_COLLECTIBLES, useGameStore } from '@/stores/useGameStore';
 import type { PlayerReadout } from './PlayerController';
 import PortfolioPanel from './PortfolioPanel';
 import AudioManager from './AudioManager';
 import TouchControls from './TouchControls';
 import MiniRadar from './MiniRadar';
 import FastTravelOverlay from './FastTravelOverlay';
+import GameToast from './GameToast';
 import { WORLD_ZONES } from './worldZones';
 
 interface WorldHUDProps {
@@ -24,11 +27,27 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
   const introActive = useWorldStore((state) => state.introActive);
   const dayPhase = useWorldStore((state) => state.dayPhase);
   const theme = useThemeStore((state) => state.theme);
+  const collectedCount = useGameStore((state) => state.collectedIds.length);
+  const raceActive = useGameStore((state) => state.raceActive);
+  const raceStartAt = useGameStore((state) => state.raceStartAt);
+  const raceCheckpoint = useGameStore((state) => state.raceCheckpoint);
+  const bestTime = useGameStore((state) => state.bestTimes[theme]);
+  const cancelRace = useGameStore((state) => state.cancelRace);
   const setOpenPanel = useWorldStore((state) => state.setOpenPanel);
   const markZoneVisited = useWorldStore((state) => state.markZoneVisited);
   const toggleSound = useWorldStore((state) => state.toggleSound);
   const setIntroActive = useWorldStore((state) => state.setIntroActive);
   const cycleDayPhase = useWorldStore((state) => state.cycleDayPhase);
+
+  const [elapsedMs, setElapsedMs] = useState(0);
+
+  useEffect(() => {
+    if (!raceActive || !raceStartAt) return;
+    const id = window.setInterval(() => {
+      setElapsedMs(Date.now() - raceStartAt);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [raceActive, raceStartAt]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
@@ -79,6 +98,32 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
           <span className="hidden rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg sm:inline-flex">
             {visitedZones.length}/{WORLD_ZONES.length}
           </span>
+          <span
+            title="Collectibles found"
+            className="hidden items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg sm:inline-flex"
+          >
+            <FaGem aria-hidden="true" className="text-[var(--accent-cyan)]" />
+            {collectedCount}/{TOTAL_COLLECTIBLES}
+          </span>
+          {raceActive ? (
+            <button
+              type="button"
+              onClick={cancelRace}
+              title="Click to cancel time trial"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-cyan)]/70 bg-[var(--surface)] px-3 font-mono text-xs text-[var(--accent-cyan)] backdrop-blur-lg"
+            >
+              <FaFlagCheckered aria-hidden="true" />
+              {((elapsedMs || 0) / 1000).toFixed(1)}s · {raceCheckpoint}/{TOTAL_CHECKPOINTS}
+            </button>
+          ) : bestTime !== undefined ? (
+            <span
+              title={`Best ${theme} time`}
+              className="hidden items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg md:inline-flex"
+            >
+              <FaFlagCheckered aria-hidden="true" className="text-amber-300" />
+              {(bestTime / 1000).toFixed(1)}s
+            </span>
+          ) : null}
           {theme === 'nature' && (
             <button
               type="button"
@@ -156,6 +201,9 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
 
       {/* Fast travel fade transition */}
       <FastTravelOverlay />
+
+      {/* Discovery & race notifications */}
+      <GameToast />
 
       {/* Ambient procedural audio */}
       <AudioManager />
