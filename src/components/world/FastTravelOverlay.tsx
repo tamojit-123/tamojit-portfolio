@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useWorldStore } from '@/stores/useWorldStore';
+import { getGroundedSpawnY } from './vehicles/vehicleMetrics';
 import { WORLD_ZONES } from './worldZones';
 
 export default function FastTravelOverlay() {
@@ -20,7 +21,7 @@ export default function FastTravelOverlay() {
         const angle = Math.atan2(-zone.position[0], -zone.position[1]);
         executeTeleport({
           x: zone.position[0],
-          y: zone.elevation + 0.08,
+          y: getGroundedSpawnY(zone.position[0], zone.position[1]),
           z: zone.position[1],
           yaw: angle + Math.PI,
         });

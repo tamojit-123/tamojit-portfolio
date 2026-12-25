@@ -5,6 +5,12 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { getTerrainHeight } from './terrainHeight';
+import {
+  CAMERA_BASE_FOV,
+  CAMERA_DISTANCE,
+  CAMERA_HEIGHT,
+  CAMERA_LOOK_Y,
+} from './vehicles/vehicleMetrics';
 
 interface CameraRigProps {
   playerPosRef: React.MutableRefObject<THREE.Vector3>;
@@ -12,9 +18,7 @@ interface CameraRigProps {
   playerSpeedRef: React.MutableRefObject<number>;
 }
 
-const CAMERA_DISTANCE = 14.5;
-const CAMERA_HEIGHT = 7.4;
-const BASE_FOV = 52;
+const BASE_FOV = CAMERA_BASE_FOV;
 const MAX_FOV = 66;
 const INTRO_DURATION = 3.0;
 
@@ -25,8 +29,8 @@ export default function CameraRig({
 }: CameraRigProps) {
   const { gl } = useThree();
   const desiredPos = useRef(new THREE.Vector3(0, CAMERA_HEIGHT, CAMERA_DISTANCE));
-  const lookTarget = useRef(new THREE.Vector3(0, 1.4, 0));
-  const desiredLook = useRef(new THREE.Vector3(0, 1.4, 0));
+  const lookTarget = useRef(new THREE.Vector3(0, CAMERA_LOOK_Y, 0));
+  const desiredLook = useRef(new THREE.Vector3(0, CAMERA_LOOK_Y, 0));
 
   // Orbit drag offsets (radians)
   const orbitYawRef = useRef(0);
@@ -132,7 +136,7 @@ export default function CameraRig({
 
     desiredLook.current.set(
       target.x - Math.sin(playerYawRef.current) * 3.0,
-      target.y + 1.5,
+      target.y + CAMERA_LOOK_Y,
       target.z - Math.cos(playerYawRef.current) * 3.0
     );
     lookTarget.current.lerp(desiredLook.current, smoothing);

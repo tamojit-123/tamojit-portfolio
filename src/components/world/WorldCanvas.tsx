@@ -24,6 +24,12 @@ import MiniGames from './environments/MiniGames';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
 import WaterEffects from './WaterEffects';
+import {
+  CAMERA_BASE_FOV,
+  CAMERA_DISTANCE,
+  CAMERA_HEIGHT,
+  getSpawnPosition,
+} from './vehicles/vehicleMetrics';
 
 interface WorldCanvasProps {
   onReadout?: (readout: PlayerReadout) => void;
@@ -36,7 +42,8 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   const isNight = isNature && dayPhase === 'night';
   const isDusk = isNature && dayPhase === 'dusk';
 
-  const playerPosRef = useRef(new THREE.Vector3(0, 0.06, 0));
+  const [spawnX, spawnY, spawnZ] = getSpawnPosition();
+  const playerPosRef = useRef(new THREE.Vector3(spawnX, spawnY, spawnZ));
   const playerYawRef = useRef(0);
   const playerSpeedRef = useRef(0);
   const [pageHidden, setPageHidden] = useState(false);
@@ -85,7 +92,12 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
         shadows
         dpr={dpr}
         frameloop={pageHidden ? 'never' : 'always'}
-        camera={{ position: [0, 7.5, 14], fov: 54, near: 0.2, far: 900 }}
+        camera={{
+          position: [spawnX, spawnY + CAMERA_HEIGHT, spawnZ + CAMERA_DISTANCE],
+          fov: CAMERA_BASE_FOV,
+          near: 0.2,
+          far: 900,
+        }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           const canvas = gl.domElement;

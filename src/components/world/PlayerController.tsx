@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -10,6 +10,14 @@ import { getTerrainHeight } from './terrainHeight';
 import { WATER_LEVEL, worldLiveState } from './worldLiveState';
 import Rover from './vehicles/Rover';
 import HoverBike from './vehicles/HoverBike';
+import {
+  getGroundedSpawnY,
+  getSpawnPosition,
+  HOVER_BIKE_METRICS,
+  ROVER_METRICS,
+  SPAWN_X,
+  SPAWN_Z,
+} from './vehicles/vehicleMetrics';
 
 export interface PlayerReadout {
   x: number;
@@ -130,14 +138,16 @@ export default function PlayerController({
     const dt = Math.min(delta, 0.05);
     const worldStore = useWorldStore.getState();
 
-    // Handle fast-travel teleport requests cleanly
+    // Handle fast-travel teleport requests cleanly (grounded exactly to terrain height)
     if (worldStore.teleportTarget) {
       const target = worldStore.teleportTarget;
-      body.setTranslation({ x: target.x, y: target.y, z: target.z }, true);
+      const groundedY = getGroundedSpawnY(target.x, target.z);
+      body.setTranslation({ x: target.x, y: groundedY, z: target.z }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       playerYawRef.current = target.yaw;
       speedRef.current = 0;
       actualSpeedRef.current = 0;
+      playerPosRef.current.set(target.x, groundedY, target.z);
       tempEuler.current.set(0, target.yaw, 0);
       tempQuat.current.setFromEuler(tempEuler.current);
       body.setRotation(
@@ -264,14 +274,15 @@ export default function PlayerController({
       );
     }
 
-    // Respawn back to spawn clearing if player falls off the island / platform edge
+    // Respawn back to spawn clearing grounded flush on the actual terrain surface
     if (translation.y < -12) {
-      body.setTranslation({ x: 0, y: 0.08, z: 0 }, true);
+      const spawnY = getGroundedSpawnY(SPAWN_X, SPAWN_Z);
+      body.setTranslation({ x: SPAWN_X, y: spawnY, z: SPAWN_Z }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       playerYawRef.current = 0;
       speedRef.current = 0;
       actualSpeedRef.current = 0;
-      playerPosRef.current.set(0, 0.08, 0);
+      playerPosRef.current.set(SPAWN_X, spawnY, SPAWN_Z);
     } else {
       playerPosRef.current.set(translation.x, translation.y, translation.z);
     }
@@ -347,12 +358,15 @@ export default function PlayerController({
     useWorldStore.getState().triggerCollision(intensity);
   };
 
+  const metrics = isNature ? ROVER_METRICS : HOVER_BIKE_METRICS;
+  const spawnPosition = useMemo(() => getSpawnPosition(), []);
+
   return (
     <RigidBody
       ref={rigidBodyRef}
       type="dynamic"
       colliders={false}
-      position={[0, 0.06, 0]}
+      position={spawnPosition}
       mass={1}
       linearDamping={0.4}
       angularDamping={1}
@@ -360,8 +374,12 @@ export default function PlayerController({
       canSleep={false}
       onCollisionEnter={handleCollision}
     >
-      {/* Collider bottom sits flush at y = 0 matching tire bottoms */}
-      <CuboidCollider args={[0.92, 0.72, 1.55]} position={[0, 0.72, 0]} />
+      {/* Per-vehicle collider with bottom flush at RigidBody local y = 0 */}
+      <CuboidCollider
+        key={isNature ? 'rover-collider' : 'hoverbike-collider'}
+        args={metrics.colliderHalfExtents}
+        position={[0, metrics.colliderCenterY, 0]}
+      />
       {/* Visual tilt wrapper aligns vehicle pitch/roll to terrain slope */}
       <group ref={tiltGroupRef}>
         <group visible={isNature}>
