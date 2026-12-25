@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FaArrowLeft, FaClock, FaFlagCheckered, FaGem, FaMoon, FaSun, FaTrophy, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
+import { FaArrowLeft, FaBowlingBall, FaClock, FaFlagCheckered, FaGem, FaMoon, FaRedo, FaSun, FaTrophy, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import ThemeToggle from '@/components/theme/ThemeToggle';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
-import { ACHIEVEMENTS, TOTAL_CHECKPOINTS, TOTAL_COLLECTIBLES, useGameStore } from '@/stores/useGameStore';
+import { ACHIEVEMENTS, TOTAL_BOWLING_PINS, TOTAL_CHECKPOINTS, TOTAL_COLLECTIBLES, useGameStore } from '@/stores/useGameStore';
 import type { PlayerReadout } from './PlayerController';
 import PortfolioPanel from './PortfolioPanel';
 import AudioManager from './AudioManager';
@@ -33,6 +33,9 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
   const raceStartAt = useGameStore((state) => state.raceStartAt);
   const raceCheckpoint = useGameStore((state) => state.raceCheckpoint);
   const bestTime = useGameStore((state) => state.bestTimes[theme]);
+  const bestJump = useGameStore((state) => state.bestJumpMeters[theme]);
+  const bowlingKnocked = useGameStore((state) => state.bowlingKnocked);
+  const resetBowlingPins = useGameStore((state) => state.resetBowlingPins);
   const unlockedCount = useGameStore((state) => state.unlockedAchievements.length);
   const setAchievementsOpen = useGameStore((state) => state.setAchievementsOpen);
   const unlockAchievement = useGameStore((state) => state.unlockAchievement);
@@ -124,6 +127,25 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
             <FaTrophy aria-hidden="true" className="text-amber-300" />
             <span>{unlockedCount}/{ACHIEVEMENTS.length}</span>
           </button>
+          <button
+            type="button"
+            onClick={resetBowlingPins}
+            aria-label={`Bowling pins down: ${bowlingKnocked} of ${TOTAL_BOWLING_PINS}. Click to reset pins.`}
+            title="Reset west-lane bowling pins"
+            className="hidden h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text-primary)] lg:inline-flex"
+          >
+            <FaBowlingBall aria-hidden="true" className="text-[var(--accent-cyan)]" />
+            <span>{bowlingKnocked}/{TOTAL_BOWLING_PINS}</span>
+            {bowlingKnocked > 0 && <FaRedo aria-hidden="true" className="text-[10px]" />}
+          </button>
+          {bestJump !== undefined && bestJump > 0 && (
+            <span
+              title={`Best ${theme} jump distance`}
+              className="hidden rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg xl:inline-flex"
+            >
+              Jump {bestJump.toFixed(1)}m
+            </span>
+          )}
           {raceActive ? (
             <button
               type="button"

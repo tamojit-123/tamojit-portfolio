@@ -39,6 +39,28 @@ function toTreeTransforms(species: TreeSpecies): InstanceTransform[] {
   }));
 }
 
+function cloneWithNaturalPalette(src: THREE.Object3D): {
+  object: THREE.Object3D;
+  materials: THREE.Material[];
+} {
+  const c = src.clone(true);
+  const materials: THREE.Material[] = [];
+  c.traverse((o) => {
+    if (o instanceof THREE.Mesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const raw = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (raw) {
+        const mat = raw.clone();
+        applyNaturalPalette(mat);
+        materials.push(mat);
+        o.material = mat;
+      }
+    }
+  });
+  return { object: c, materials };
+}
+
 export default function NatureProps({ visible }: { visible: boolean }) {
   const { scene: tentScene } = useGLTF(NATURE_MODEL_PATHS.tentOpen);
   const { scene: campfireScene } = useGLTF(NATURE_MODEL_PATHS.campfire);
@@ -107,30 +129,30 @@ export default function NatureProps({ visible }: { visible: boolean }) {
     });
   }, []);
 
-  const cloneWithNaturalPalette = (src: THREE.Object3D) => {
-    const c = src.clone(true);
-    c.traverse((o) => {
-      if (o instanceof THREE.Mesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-        const raw = Array.isArray(o.material) ? o.material[0] : o.material;
-        if (raw) {
-          const mat = raw.clone();
-          applyNaturalPalette(mat);
-          o.material = mat;
-        }
-      }
-    });
-    return c;
-  };
-
-  const tentClone = useMemo(() => cloneWithNaturalPalette(tentScene), [tentScene]);
-  const campfireClone = useMemo(() => cloneWithNaturalPalette(campfireScene), [campfireScene]);
-  const logStackClone = useMemo(() => cloneWithNaturalPalette(logStackScene), [logStackScene]);
-  const stumpClones = useMemo(
-    () => [0, 1, 2].map(() => cloneWithNaturalPalette(stumpScene)),
-    [stumpScene]
-  );
+  const {
+    tentClone,
+    campfireClone,
+    logStackClone,
+    stumpClones,
+    clonedMaterials,
+  } = useMemo(() => {
+    const tent = cloneWithNaturalPalette(tentScene);
+    const campfire = cloneWithNaturalPalette(campfireScene);
+    const logStack = cloneWithNaturalPalette(logStackScene);
+    const stumps = [0, 1, 2].map(() => cloneWithNaturalPalette(stumpScene));
+    return {
+      tentClone: tent.object,
+      campfireClone: campfire.object,
+      logStackClone: logStack.object,
+      stumpClones: stumps.map((s) => s.object),
+      clonedMaterials: [
+        ...tent.materials,
+        ...campfire.materials,
+        ...logStack.materials,
+        ...stumps.flatMap((s) => s.materials),
+      ],
+    };
+  }, [tentScene, campfireScene, logStackScene, stumpScene]);
 
   const emberGeo = useMemo(() => {
     const positions = new Float32Array(EMBER_COUNT * 3);
@@ -147,8 +169,11 @@ export default function NatureProps({ visible }: { visible: boolean }) {
   useEffect(() => {
     return () => {
       emberGeo.dispose();
+      for (const mat of clonedMaterials) {
+        mat.dispose();
+      }
     };
-  }, [emberGeo]);
+  }, [emberGeo, clonedMaterials]);
 
   useFrame((state, delta) => {
     if (!visible) return;

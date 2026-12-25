@@ -9,6 +9,7 @@ export const TOWER_COUNT = 96;
 export const CAMP_CENTER = { x: -34, z: 18, radius: 13 };
 export const LAKE_CENTER = { x: 42, z: 24, radius: 16 };
 export const WATERFALL_POS = { x: 42, z: 4, radius: 6 };
+export const BOWLING_CENTER = { x: -29, z: 0, radius: 11 };
 
 export type TreeSpecies = 'pine' | 'pineTall' | 'oak' | 'default' | 'plateau';
 export type RockVariant = 'large' | 'small';
@@ -52,6 +53,9 @@ function isInLandmarkClearing(x: number, z: number, extraPadding = 0): boolean {
     return true;
   }
   if (Math.hypot(x - WATERFALL_POS.x, z - WATERFALL_POS.z) < WATERFALL_POS.radius + extraPadding) {
+    return true;
+  }
+  if (Math.hypot(x - BOWLING_CENTER.x, z - BOWLING_CENTER.z) < BOWLING_CENTER.radius + extraPadding) {
     return true;
   }
   return false;
@@ -103,6 +107,7 @@ function generateRocks(): RockObstacle[] {
     if (isNearAnyZone(x, z, 8.5)) continue;
     if (getDistanceToRoad(x, z) < 7.2) continue;
     if (Math.hypot(x - CAMP_CENTER.x, z - CAMP_CENTER.z) < CAMP_CENTER.radius) continue;
+    if (Math.hypot(x - BOWLING_CENTER.x, z - BOWLING_CENTER.z) < BOWLING_CENTER.radius) continue;
     const distLake = Math.hypot(x - LAKE_CENTER.x, z - LAKE_CENTER.z);
     if (distLake < LAKE_CENTER.radius - 2.5) continue;
     const y = getTerrainHeight(x, z);
