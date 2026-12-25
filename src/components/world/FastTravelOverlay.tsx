@@ -20,7 +20,7 @@ export default function FastTravelOverlay() {
         const angle = Math.atan2(-zone.position[0], -zone.position[1]);
         executeTeleport({
           x: zone.position[0],
-          y: zone.elevation + 1.5,
+          y: zone.elevation + 0.08,
           z: zone.position[1],
           yaw: angle + Math.PI,
         });

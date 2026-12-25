@@ -266,12 +266,12 @@ export default function PlayerController({
 
     // Respawn back to spawn clearing if player falls off the island / platform edge
     if (translation.y < -12) {
-      body.setTranslation({ x: 0, y: 2.2, z: 0 }, true);
+      body.setTranslation({ x: 0, y: 0.08, z: 0 }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       playerYawRef.current = 0;
       speedRef.current = 0;
       actualSpeedRef.current = 0;
-      playerPosRef.current.set(0, 2.2, 0);
+      playerPosRef.current.set(0, 0.08, 0);
     } else {
       playerPosRef.current.set(translation.x, translation.y, translation.z);
     }
@@ -352,7 +352,7 @@ export default function PlayerController({
       ref={rigidBodyRef}
       type="dynamic"
       colliders={false}
-      position={[0, 0.2, 0]}
+      position={[0, 0.06, 0]}
       mass={1}
       linearDamping={0.4}
       angularDamping={1}

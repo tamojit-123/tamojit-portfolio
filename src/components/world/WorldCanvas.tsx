@@ -35,7 +35,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   const isNight = isNature && dayPhase === 'night';
   const isDusk = isNature && dayPhase === 'dusk';
 
-  const playerPosRef = useRef(new THREE.Vector3(0, 0.2, 0));
+  const playerPosRef = useRef(new THREE.Vector3(0, 0.06, 0));
   const playerYawRef = useRef(0);
   const playerSpeedRef = useRef(0);
   const [pageHidden, setPageHidden] = useState(false);
