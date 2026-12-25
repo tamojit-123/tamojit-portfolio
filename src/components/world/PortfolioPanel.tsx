@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { FaExternalLinkAlt, FaGithub, FaTimes } from 'react-icons/fa';
+import { FaExternalLinkAlt, FaGithub, FaLocationArrow, FaTimes } from 'react-icons/fa';
 import portfolioData from '@/data/portfolio.json';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { WORLD_ZONES } from './worldZones';
@@ -9,6 +9,7 @@ import { WORLD_ZONES } from './worldZones';
 export default function PortfolioPanel() {
   const openPanel = useWorldStore((state) => state.openPanel);
   const setOpenPanel = useWorldStore((state) => state.setOpenPanel);
+  const requestTeleport = useWorldStore((state) => state.requestTeleport);
 
   useEffect(() => {
     if (!openPanel) return;
@@ -41,14 +42,26 @@ export default function PortfolioPanel() {
             {zone.label}
           </h2>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpenPanel(null)}
-          aria-label="Close panel"
-          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] text-[var(--text-primary)] hover:border-[var(--line-strong)]"
-        >
-          <FaTimes aria-hidden="true" />
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => requestTeleport(zone.id)}
+            aria-label={`Travel to ${zone.label}`}
+            title="Fast travel to this zone"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 text-xs font-medium text-[var(--accent-cyan)] hover:border-[var(--line-strong)]"
+          >
+            <FaLocationArrow aria-hidden="true" />
+            <span className="hidden sm:inline">Travel</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpenPanel(null)}
+            aria-label="Close panel"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] text-[var(--text-primary)] hover:border-[var(--line-strong)]"
+          >
+            <FaTimes aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <div className="mt-4 flex-1 space-y-5 overflow-y-auto pr-1 text-sm leading-7 text-[var(--text-secondary)]">

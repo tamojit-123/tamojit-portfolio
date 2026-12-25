@@ -1,3 +1,5 @@
+import { getTerrainHeight } from './terrainHeight';
+
 export type WorldZoneId =
   | 'about'
   | 'experience'
@@ -11,18 +13,19 @@ export interface WorldZone {
   label: string;
   shortLabel: string;
   position: [number, number]; // [x, z] on the ground plane
+  elevation: number; // terrain y height at zone center
   radius: number;
   natureColor: string;
   tronColor: string;
 }
 
-export const WORLD_ZONES: WorldZone[] = [
+const RAW_ZONES: Array<Omit<WorldZone, 'elevation'>> = [
   {
     id: 'about',
     label: 'About Me',
     shortLabel: 'About',
-    position: [0, -18],
-    radius: 5.5,
+    position: [0, -68],
+    radius: 7.0,
     natureColor: '#fbbf24',
     tronColor: '#00f5ff',
   },
@@ -30,8 +33,8 @@ export const WORLD_ZONES: WorldZone[] = [
     id: 'experience',
     label: 'Work Experience',
     shortLabel: 'Experience',
-    position: [22, -10],
-    radius: 5.5,
+    position: [82, -34],
+    radius: 7.0,
     natureColor: '#6ee7b7',
     tronColor: '#ff6b1a',
   },
@@ -39,8 +42,8 @@ export const WORLD_ZONES: WorldZone[] = [
     id: 'projects',
     label: 'Selected Projects',
     shortLabel: 'Projects',
-    position: [20, 14],
-    radius: 5.5,
+    position: [68, 66],
+    radius: 7.0,
     natureColor: '#f59e0b',
     tronColor: '#00f5ff',
   },
@@ -48,8 +51,8 @@ export const WORLD_ZONES: WorldZone[] = [
     id: 'skills',
     label: 'Technical Skills',
     shortLabel: 'Skills',
-    position: [-20, 14],
-    radius: 5.5,
+    position: [-74, 58],
+    radius: 7.0,
     natureColor: '#86efac',
     tronColor: '#bc13fe',
   },
@@ -57,8 +60,8 @@ export const WORLD_ZONES: WorldZone[] = [
     id: 'education',
     label: 'Education & Certs',
     shortLabel: 'Education',
-    position: [-22, -10],
-    radius: 5.5,
+    position: [-88, -28],
+    radius: 7.0,
     natureColor: '#fcd34d',
     tronColor: '#38bdf8',
   },
@@ -66,16 +69,21 @@ export const WORLD_ZONES: WorldZone[] = [
     id: 'contact',
     label: 'Get In Touch',
     shortLabel: 'Contact',
-    position: [0, 24],
-    radius: 5.5,
+    position: [12, 102],
+    radius: 7.0,
     natureColor: '#a7f3d0',
     tronColor: '#ff4da6',
   },
 ];
 
+export const WORLD_ZONES: WorldZone[] = RAW_ZONES.map((zone) => ({
+  ...zone,
+  elevation: getTerrainHeight(zone.position[0], zone.position[1]),
+}));
+
 export function isNearAnyZone(x: number, z: number, padding = 4): boolean {
   // Keep central spawn clearing unobstructed
-  if (Math.hypot(x, z) < 11) return true;
+  if (Math.hypot(x, z) < 16) return true;
   for (const zone of WORLD_ZONES) {
     const dist = Math.hypot(x - zone.position[0], z - zone.position[1]);
     if (dist < zone.radius + padding) return true;

@@ -20,9 +20,9 @@ export default function NatureProps({ visible }: { visible: boolean }) {
   const fireflyGeo = useMemo(() => {
     const positions = new Float32Array(FIREFLY_COUNT * 3);
     for (let i = 0; i < FIREFLY_COUNT; i++) {
-      positions[i * 3] = deterministicRange(i * 7 + 11, -38, 38);
-      positions[i * 3 + 1] = deterministicRange(i * 7 + 12, 0.8, 6.5);
-      positions[i * 3 + 2] = deterministicRange(i * 7 + 13, -38, 38);
+      positions[i * 3] = deterministicRange(i * 7 + 11, -110, 110);
+      positions[i * 3 + 1] = deterministicRange(i * 7 + 12, 1.5, 9.5);
+      positions[i * 3 + 2] = deterministicRange(i * 7 + 13, -110, 110);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -33,17 +33,17 @@ export default function NatureProps({ visible }: { visible: boolean }) {
     const dummy = new THREE.Object3D();
 
     NATURE_TREES.forEach((t, i) => {
-      dummy.position.set(t.x, 1.1 * t.scale, t.z);
+      dummy.position.set(t.x, t.y + 1.1 * t.scale, t.z);
       dummy.rotation.set(0, t.rotY, 0);
       dummy.scale.set(t.scale, t.scale, t.scale);
       dummy.updateMatrix();
       trunkRef.current?.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(t.x, 2.7 * t.scale, t.z);
+      dummy.position.set(t.x, t.y + 2.7 * t.scale, t.z);
       dummy.updateMatrix();
       foliageLowRef.current?.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(t.x, 4.1 * t.scale, t.z);
+      dummy.position.set(t.x, t.y + 4.1 * t.scale, t.z);
       dummy.scale.set(t.scale * 0.72, t.scale * 0.82, t.scale * 0.72);
       dummy.updateMatrix();
       foliageHighRef.current?.setMatrixAt(i, dummy.matrix);
@@ -54,7 +54,7 @@ export default function NatureProps({ visible }: { visible: boolean }) {
     if (foliageHighRef.current) foliageHighRef.current.instanceMatrix.needsUpdate = true;
 
     NATURE_ROCKS.forEach((r, i) => {
-      dummy.position.set(r.x, r.sy * 0.35, r.z);
+      dummy.position.set(r.x, r.y + r.sy * 0.35, r.z);
       dummy.rotation.set(0, r.rotY, 0);
       dummy.scale.set(r.sx, r.sy, r.sz);
       dummy.updateMatrix();
@@ -83,26 +83,26 @@ export default function NatureProps({ visible }: { visible: boolean }) {
             <CylinderCollider
               key={`tree-${i}`}
               args={[1.2 * t.scale, 0.36 * t.scale]}
-              position={[t.x, 1.2 * t.scale, t.z]}
+              position={[t.x, t.y + 1.2 * t.scale, t.z]}
             />
           ))}
           {NATURE_ROCKS.map((r, i) => (
             <BallCollider
               key={`rock-${i}`}
               args={[0.72 * Math.max(r.sx, r.sz)]}
-              position={[r.x, r.sy * 0.35, r.z]}
+              position={[r.x, r.y + r.sy * 0.35, r.z]}
             />
           ))}
           {WORLD_ZONES.map((zone) => {
             const [x, z] = zone.position;
             const angle = Math.atan2(-x, -z);
-            const offsetX = x - Math.sin(angle) * 3.8;
-            const offsetZ = z - Math.cos(angle) * 3.8;
+            const offsetX = x - Math.sin(angle) * 5.2;
+            const offsetZ = z - Math.cos(angle) * 5.2;
             return (
               <CuboidCollider
                 key={`pavilion-${zone.id}`}
                 args={[2.1, 1.5, 1.4]}
-                position={[offsetX, 1.5, offsetZ]}
+                position={[offsetX, zone.elevation + 1.5, offsetZ]}
                 rotation={[0, angle, 0]}
               />
             );
@@ -134,10 +134,10 @@ export default function NatureProps({ visible }: { visible: boolean }) {
       {WORLD_ZONES.map((zone) => {
         const [x, z] = zone.position;
         const angle = Math.atan2(-x, -z);
-        const offsetX = x - Math.sin(angle) * 3.8;
-        const offsetZ = z - Math.cos(angle) * 3.8;
+        const offsetX = x - Math.sin(angle) * 5.2;
+        const offsetZ = z - Math.cos(angle) * 5.2;
         return (
-          <group key={zone.id} position={[offsetX, 0, offsetZ]} rotation={[0, angle, 0]}>
+          <group key={zone.id} position={[offsetX, zone.elevation, offsetZ]} rotation={[0, angle, 0]}>
             {/* Wooden platform */}
             <mesh position={[0, 0.16, 0]} receiveShadow>
               <boxGeometry args={[4.6, 0.32, 3.2]} />
