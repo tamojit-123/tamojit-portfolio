@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { getTerrainHeight } from './terrainHeight';
-import { worldLiveState } from './worldLiveState';
+import { WATER_LEVEL, worldLiveState } from './worldLiveState';
 import Rover from './vehicles/Rover';
 import HoverBike from './vehicles/HoverBike';
 
@@ -61,6 +61,7 @@ export default function PlayerController({
   const tempProj = useRef(new THREE.Vector3());
   const lastReadoutAtRef = useRef(0);
   const lastCollisionAtRef = useRef(0);
+  const wasInWaterRef = useRef(false);
 
   const theme = useThemeStore((state) => state.theme);
   const setOriginResolver = useThemeStore((state) => state.setOriginResolver);
@@ -150,9 +151,17 @@ export default function PlayerController({
     const currentVel = body.linvel();
     const translation = body.translation();
 
-    // Grounded check against exact heightfield elevation
+    // Grounded & water checks against exact heightfield elevation
     const groundY = getTerrainHeight(translation.x, translation.z);
-    const grounded = translation.y - groundY < 0.85 && Math.abs(currentVel.y) < 3.5;
+    const inWater = useThemeStore.getState().theme === 'nature' && translation.y < WATER_LEVEL + 0.5;
+    const waterDepth = inWater ? Math.max(0, WATER_LEVEL + 0.5 - translation.y) : 0;
+    const grounded = (translation.y - groundY < 0.85 || inWater) && Math.abs(currentVel.y) < 3.5;
+
+    if (inWater && !wasInWaterRef.current) {
+      worldLiveState.waterEntryCounter += 1;
+      worldLiveState.waterEntrySpeed = Math.max(Math.abs(currentVel.x), Math.abs(currentVel.z), Math.abs(speedRef.current));
+    }
+    wasInWaterRef.current = inWater;
 
     if (isTransitioning) {
       // Freeze velocity during 800ms wipe while preserving exact position & rotation
@@ -178,8 +187,8 @@ export default function PlayerController({
       steer = Math.max(-1, Math.min(1, steer));
       steerRef.current = steer;
 
-      const maxForward = boosting ? BOOST_SPEED : MAX_SPEED;
-      const accel = boosting ? BOOST_ACCELERATION : ACCELERATION;
+      const maxForward = (boosting ? BOOST_SPEED : MAX_SPEED) * (inWater ? 0.58 : 1);
+      const accel = (boosting ? BOOST_ACCELERATION : ACCELERATION) * (inWater ? 0.62 : 1);
 
       // S / Down brakes firmly when moving forward, then reverses smoothly
       if (throttle < 0 && speedRef.current > 0.8) {
@@ -188,7 +197,7 @@ export default function PlayerController({
       } else if (throttle !== 0) {
         speedRef.current += throttle * accel * dt;
       } else {
-        const decel = DRAG * dt;
+        const decel = (inWater ? DRAG * 1.9 : DRAG) * dt;
         if (Math.abs(speedRef.current) <= decel) {
           speedRef.current = 0;
         } else {
@@ -212,6 +221,13 @@ export default function PlayerController({
       const forwardZ = -Math.cos(playerYawRef.current);
 
       let nextYVel = currentVel.y;
+      if (inWater && waterDepth > 0.15) {
+        // Gentle buoyancy keeps vehicle skimming shallow water naturally
+        const distFromEdge = Math.hypot(translation.x, translation.z);
+        if (distFromEdge < 156) {
+          nextYVel += (waterDepth * 14 - currentVel.y * 4.5) * dt;
+        }
+      }
       const wantJump = jumpQueuedRef.current || mobile.jump;
       jumpQueuedRef.current = false;
       const now = state.clock.elapsedTime;
@@ -283,6 +299,7 @@ export default function PlayerController({
     worldLiveState.speed = actualSpeed;
     worldLiveState.boosting = keysRef.current.has('shift') || worldStore.mobileInput.boost;
     worldLiveState.grounded = grounded;
+    worldLiveState.inWater = inWater;
 
     // Throttled readout update (~5 Hz) to avoid React re-renders per frame
     if (onReadout && state.clock.elapsedTime - lastReadoutAtRef.current > 0.2) {

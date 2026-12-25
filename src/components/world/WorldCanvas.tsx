@@ -13,6 +13,7 @@ import NatureProps from './environments/NatureProps';
 import TronProps from './environments/TronProps';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
+import WaterEffects from './WaterEffects';
 
 interface WorldCanvasProps {
   onReadout?: (readout: PlayerReadout) => void;
@@ -140,6 +141,11 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
             <NatureProps visible={isNature} />
             <TronProps visible={!isNature} />
             <ZoneBeacons playerPosRef={playerPosRef} />
+            <WaterEffects
+              playerPosRef={playerPosRef}
+              playerYawRef={playerYawRef}
+              visible={isNature}
+            />
             <PlayerController
               playerPosRef={playerPosRef}
               playerYawRef={playerYawRef}

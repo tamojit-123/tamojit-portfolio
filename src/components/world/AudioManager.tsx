@@ -277,6 +277,33 @@ function playJump(graph: AudioGraph, theme: 'nature' | 'tron') {
   osc.stop(now + 0.24);
 }
 
+function playSplash(graph: AudioGraph, intensity = 1) {
+  const { ctx, masterGain } = graph;
+  const now = ctx.currentTime;
+  const duration = 0.45;
+  const buffer = createSoftWindBuffer(ctx, 1);
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(1400, now);
+  filter.frequency.exponentialRampToValueAtTime(320, now + duration);
+  filter.Q.value = 1.1;
+
+  const gain = ctx.createGain();
+  const peak = Math.min(0.42, 0.16 + intensity * 0.22);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(peak, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(masterGain);
+  src.start(now);
+  src.stop(now + duration + 0.03);
+}
+
 export default function AudioManager() {
   const soundEnabled = useWorldStore((state) => state.soundEnabled);
   const openPanel = useWorldStore((state) => state.openPanel);
@@ -288,6 +315,7 @@ export default function AudioManager() {
   const prevPanelRef = useRef<string | null>(null);
   const prevCollisionIdRef = useRef<number>(0);
   const prevJumpRef = useRef<number>(worldLiveState.jumpCounter);
+  const prevSplashRef = useRef<number>(worldLiveState.waterEntryCounter);
 
   // Initialize & smoothly crossfade theme buses
   useEffect(() => {
@@ -343,6 +371,12 @@ export default function AudioManager() {
       if (worldLiveState.jumpCounter !== prevJumpRef.current) {
         prevJumpRef.current = worldLiveState.jumpCounter;
         playJump(g, useThemeStore.getState().theme);
+      }
+
+      // Water splash burst on entry
+      if (worldLiveState.waterEntryCounter !== prevSplashRef.current) {
+        prevSplashRef.current = worldLiveState.waterEntryCounter;
+        playSplash(g, Math.min(1, worldLiveState.waterEntrySpeed / 16));
       }
     }, 60);
 
