@@ -19,7 +19,7 @@ export interface VehicleMetrics {
   colliderHalfExtents: [number, number, number];
   /** Physics cuboid collider center Y (equals hy so collider bottom sits flush at y = 0) */
   colliderCenterY: number;
-  /** Ground-locked contact shadow Y offset (above spawn plaza / spawn ring) */
+  /** Ground-locked contact shadow Y offset (above stone spawn plaza) */
   shadowY: number;
 }
 
@@ -38,30 +38,7 @@ export const ROVER_METRICS: VehicleMetrics = {
 };
 
 /**
- * HoverBike wheel geometry:
- * - Front hubless wheel torus: center y = 0.50, radius = 0.42, tube = 0.16 -> bottom = -0.08
- * - Rear hubless wheel torus:  center y = 0.54, radius = 0.46, tube = 0.20 -> bottom = -0.12
- * Shifting the bike body/wheels group up by (hoverClearance - modelMinY) = 0.28 keeps
- * its lowest tire cleanly hovering 0.16m above the grid while its physics collider bottom
- * remains flush at y = 0.
- */
-const HOVER_BIKE_MODEL_MIN_Y = 0.54 - (0.46 + 0.2); // -0.12
-const HOVER_BIKE_CLEARANCE = 0.16;
-
-export const HOVER_BIKE_METRICS: VehicleMetrics = {
-  modelMinY: HOVER_BIKE_MODEL_MIN_Y,
-  hoverClearance: HOVER_BIKE_CLEARANCE,
-  visualOffsetY: HOVER_BIKE_CLEARANCE - HOVER_BIKE_MODEL_MIN_Y,
-  colliderHalfExtents: [0.52, 0.7, 1.85],
-  colliderCenterY: 0.7,
-  shadowY: 0.065,
-};
-
-/**
  * Single source of truth for grounded spawn / respawn / teleport Y.
- * Both vehicle colliders have their bottom flush at RigidBody local y = 0,
- * so placing RigidBody translation.y at exact terrain surface height grounds
- * both vehicles with zero drop and zero ground interpenetration.
  */
 export function getGroundedSpawnY(x: number, z: number): number {
   return getTerrainHeight(x, z);

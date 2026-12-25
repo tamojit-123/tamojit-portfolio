@@ -1,17 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 
 describe('useWorldStore', () => {
   beforeEach(() => {
     useWorldStore.getState().resetWorld();
-    useThemeStore.setState({
-      theme: 'tron',
-      isTransitioning: false,
-      targetTheme: null,
-      transitionOrigin: { x: 0, y: 0 },
-      originResolver: null,
-    });
   });
 
   it('tracks active zone, open panel, and deduplicates visited zones', () => {
@@ -51,13 +43,5 @@ describe('useWorldStore', () => {
     expect(useWorldStore.getState().introActive).toBe(true);
     useWorldStore.getState().setIntroActive(false);
     expect(useWorldStore.getState().introActive).toBe(false);
-  });
-
-  it('uses theme originResolver when toggling without explicit click origin', () => {
-    useThemeStore.getState().setOriginResolver(() => ({ x: 320, y: 240 }));
-    useThemeStore.getState().toggleTheme();
-
-    expect(useThemeStore.getState().isTransitioning).toBe(true);
-    expect(useThemeStore.getState().transitionOrigin).toEqual({ x: 320, y: 240 });
   });
 });

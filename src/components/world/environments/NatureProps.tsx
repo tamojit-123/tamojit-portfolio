@@ -484,7 +484,7 @@ export default function NatureProps({ visible }: { visible: boolean }) {
                   lanternMatRefs.current[zIdx] = el;
                 }}
                 color="#fef3c7"
-                emissive={zone.natureColor}
+                emissive={zone.color}
                 emissiveIntensity={2.0}
               />
             </mesh>

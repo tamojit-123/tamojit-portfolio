@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/stores/useGameStore';
-import { useThemeStore } from '@/stores/useThemeStore';
 import { getTerrainHeight } from '../terrainHeight';
 import { worldLiveState } from '../worldLiveState';
 
@@ -31,12 +30,12 @@ export const COLLECTIBLES: WorldPoint[] = [
 ];
 
 export const RACE_CHECKPOINTS: Array<{ x: number; z: number; rotY: number }> = [
-  { x: 0, z: -10, rotY: 0 }, // Start gate
-  { x: 42, z: -26, rotY: -0.95 }, // NE sweep
-  { x: 52, z: 34, rotY: 0.25 }, // SE lake side
-  { x: 4, z: 72, rotY: 1.55 }, // South straight
-  { x: -50, z: 28, rotY: 2.65 }, // SW campsite arc
-  { x: -42, z: -28, rotY: 0.72 }, // NW return -> Finish
+  { x: 0, z: -10, rotY: 0 },
+  { x: 42, z: -26, rotY: -0.95 },
+  { x: 52, z: 34, rotY: 0.25 },
+  { x: 4, z: 72, rotY: 1.55 },
+  { x: -50, z: 28, rotY: 2.65 },
+  { x: -42, z: -28, rotY: 0.72 },
 ];
 
 export default function CollectiblesAndRace({
@@ -44,8 +43,6 @@ export default function CollectiblesAndRace({
 }: {
   playerPosRef: React.MutableRefObject<THREE.Vector3>;
 }) {
-  const theme = useThemeStore((state) => state.theme);
-  const isNature = theme === 'nature';
   const collectedIds = useGameStore((state) => state.collectedIds);
   const raceActive = useGameStore((state) => state.raceActive);
   const raceCheckpoint = useGameStore((state) => state.raceCheckpoint);
@@ -64,7 +61,6 @@ export default function CollectiblesAndRace({
     const pz = playerPosRef.current.z;
     const game = useGameStore.getState();
 
-    // Animate & check pickup distance on all 12 collectibles
     for (let i = 0; i < COLLECTIBLES.length; i++) {
       const c = COLLECTIBLES[i];
       if (game.collectedIds.includes(c.id)) continue;
@@ -82,7 +78,6 @@ export default function CollectiblesAndRace({
       }
     }
 
-    // Pulse & check proximity for race checkpoint gates
     const targetIdx = game.raceActive ? game.raceCheckpoint : 0;
     const activeGate = RACE_CHECKPOINTS[targetIdx];
     const mesh = gateRefs.current[targetIdx];
@@ -92,7 +87,7 @@ export default function CollectiblesAndRace({
     }
 
     if (activeGate && Math.hypot(px - activeGate.x, pz - activeGate.z) < 5.6) {
-      const res = game.advanceCheckpoint(targetIdx, useThemeStore.getState().theme);
+      const res = game.advanceCheckpoint(targetIdx);
       if (res.advanced) {
         worldLiveState.checkpointCounter += 1;
       }
@@ -103,7 +98,7 @@ export default function CollectiblesAndRace({
 
   return (
     <group>
-      {/* 12 Theme-Matched Collectible Orbs / Identity Discs */}
+      {/* 12 Golden Glowing Forest Orbs */}
       {COLLECTIBLES.map((c, i) => {
         if (collectedIds.includes(c.id)) return null;
         const cy = getTerrainHeight(c.x, c.z) + (c.yOffset ?? 1.45);
@@ -115,35 +110,20 @@ export default function CollectiblesAndRace({
               orbRefs.current[i] = el;
             }}
           >
-            {isNature ? (
-              <>
-                <mesh>
-                  <octahedronGeometry args={[0.62, 0]} />
-                  <meshStandardMaterial
-                    color="#fef08a"
-                    emissive="#f59e0b"
-                    emissiveIntensity={1.9}
-                    roughness={0.2}
-                    toneMapped={false}
-                  />
-                </mesh>
-                <mesh rotation={[Math.PI / 2, 0, 0]}>
-                  <torusGeometry args={[0.92, 0.05, 6, 20]} />
-                  <meshBasicMaterial color="#fde047" />
-                </mesh>
-              </>
-            ) : (
-              <>
-                <mesh rotation={[Math.PI / 2, 0, 0]}>
-                  <torusGeometry args={[0.72, 0.14, 10, 24]} />
-                  <meshBasicMaterial color="#00f5ff" toneMapped={false} />
-                </mesh>
-                <mesh>
-                  <octahedronGeometry args={[0.35, 0]} />
-                  <meshBasicMaterial color="#ff6b1a" toneMapped={false} />
-                </mesh>
-              </>
-            )}
+            <mesh>
+              <octahedronGeometry args={[0.62, 0]} />
+              <meshStandardMaterial
+                color="#fef08a"
+                emissive="#f59e0b"
+                emissiveIntensity={1.9}
+                roughness={0.2}
+                toneMapped={false}
+              />
+            </mesh>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.92, 0.05, 6, 20]} />
+              <meshBasicMaterial color="#fde047" />
+            </mesh>
           </group>
         );
       })}
@@ -156,12 +136,8 @@ export default function CollectiblesAndRace({
         const color = isTarget
           ? isStart && !raceActive
             ? '#22c55e'
-            : isNature
-              ? '#facc15'
-              : '#ff6b1a'
-          : isNature
-            ? '#a7f3d0'
-            : '#00f5ff';
+            : '#facc15'
+          : '#a7f3d0';
 
         return (
           <group key={`cp-${i}`} position={[cp.x, y, cp.z]} rotation={[0, cp.rotY, 0]}>

@@ -4,7 +4,6 @@ import PortfolioPanel from '@/components/world/PortfolioPanel';
 import WorldHUD from '@/components/world/WorldHUD';
 import { WORLD_HALF_SIZE } from '@/components/world/Terrain';
 import { WORLD_ZONES } from '@/components/world/worldZones';
-import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 
 describe('worldZones', () => {
@@ -23,20 +22,14 @@ describe('worldZones', () => {
 describe('PortfolioPanel', () => {
   beforeEach(() => {
     useWorldStore.getState().resetWorld();
-    useThemeStore.setState({ theme: 'tron', isTransitioning: false, targetTheme: null });
   });
 
-  it('renders project data and remains open across theme switches', () => {
+  it('renders project data and closes cleanly', () => {
     useWorldStore.getState().setOpenPanel('projects');
-    const { rerender } = render(<PortfolioPanel />);
+    render(<PortfolioPanel />);
 
     expect(screen.getByRole('dialog', { name: /selected projects/i })).toBeInTheDocument();
     expect(screen.getByText('Project Context Map MCP')).toBeInTheDocument();
-
-    // Simulate theme switch completing — openPanel must remain open
-    useThemeStore.setState({ theme: 'nature' });
-    rerender(<PortfolioPanel />);
-    expect(screen.getByRole('dialog', { name: /selected projects/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /close panel/i }));
     expect(useWorldStore.getState().openPanel).toBeNull();

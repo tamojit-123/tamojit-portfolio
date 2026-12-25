@@ -54,20 +54,6 @@ const NATURE_SKY_FRAGMENT = /* glsl */ `
   }
 `;
 
-const TRON_SKY_FRAGMENT = /* glsl */ `
-  varying vec3 vWorldPosition;
-  void main() {
-    float h = normalize(vWorldPosition).y;
-    vec3 horizon = vec3(0.03, 0.14, 0.24);
-    vec3 orangeBand = vec3(0.28, 0.10, 0.04);
-    vec3 zenith = vec3(0.015, 0.025, 0.07);
-    vec3 col = mix(horizon, zenith, smoothstep(0.0, 0.55, h));
-    float band = exp(-pow((h - 0.02) * 14.0, 2.0));
-    col += orangeBand * band * 0.75;
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
-
 interface CloudSpec {
   x: number;
   y: number;
@@ -76,16 +62,7 @@ interface CloudSpec {
   speed: number;
 }
 
-interface SkylineSpec {
-  x: number;
-  z: number;
-  w: number;
-  h: number;
-  d: number;
-  accent: string;
-}
-
-export default function SkyDome({ isNature }: { isNature: boolean }) {
+export default function SkyDome() {
   const cloudsRef = useRef<THREE.Group>(null);
   const sunRef = useRef<THREE.Mesh>(null);
   const moonRef = useRef<THREE.Mesh>(null);
@@ -104,17 +81,6 @@ export default function SkyDome({ isNature }: { isNature: boolean }) {
     []
   );
 
-  const tronMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: SKY_VERTEX,
-        fragmentShader: TRON_SKY_FRAGMENT,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
-    []
-  );
-
   const clouds = useMemo<CloudSpec[]>(() => {
     return Array.from({ length: 18 }, (_, i) => ({
       x: deterministicRange(i * 4 + 1, -180, 180),
@@ -123,21 +89,6 @@ export default function SkyDome({ isNature }: { isNature: boolean }) {
       scale: deterministicRange(i * 4 + 4, 3.5, 8.5),
       speed: deterministicRange(i * 4 + 5, 0.8, 2.0),
     }));
-  }, []);
-
-  const skyline = useMemo<SkylineSpec[]>(() => {
-    return Array.from({ length: 42 }, (_, i) => {
-      const angle = (i / 42) * Math.PI * 2;
-      const dist = deterministicRange(i * 5 + 100, 210, 255);
-      return {
-        x: Math.cos(angle) * dist,
-        z: Math.sin(angle) * dist,
-        w: deterministicRange(i * 5 + 101, 14, 34),
-        h: deterministicRange(i * 5 + 102, 36, 130),
-        d: deterministicRange(i * 5 + 103, 14, 34),
-        accent: i % 3 === 0 ? '#ff6b1a' : '#00f5ff',
-      };
-    });
   }, []);
 
   const mountains = useMemo(() => {
@@ -162,15 +113,12 @@ export default function SkyDome({ isNature }: { isNature: boolean }) {
     return () => {
       natureMatRef.current = null;
       natureMat.dispose();
-      tronMat.dispose();
     };
-  }, [natureMat, tronMat]);
+  }, [natureMat]);
 
   useFrame((state, delta) => {
-    if (!isNature) return;
     const dt = Math.min(delta, 0.05);
 
-    // Compute smooth target night factor (0 = day, 0.5 = dusk, 1 = night)
     const targetNight =
       dayPhase === 'day'
         ? 0
@@ -187,7 +135,6 @@ export default function SkyDome({ isNature }: { isNature: boolean }) {
       natureMatRef.current.uniforms.uNight.value = night;
     }
 
-    // Move sun down and moon up across the valley sky
     if (sunRef.current) {
       const elev = (1 - night) * 150 - 30;
       sunRef.current.position.set(120, elev, -180);
@@ -211,68 +158,48 @@ export default function SkyDome({ isNature }: { isNature: boolean }) {
 
   return (
     <group>
-      {/* Gradient sky sphere */}
-      <mesh material={isNature ? natureMat : tronMat}>
+      <mesh material={natureMat}>
         <sphereGeometry args={[480, 24, 16]} />
       </mesh>
 
-      {/* Nature sun, moon, drifting stylized clouds & mountain horizon ring */}
-      <group visible={isNature}>
-        {/* Majestic low-poly mountain range surrounding the valley */}
-        {mountains.map((m, i) => (
-          <group key={`mtn-${i}`} position={[m.x, -4, m.z]} rotation={[0, m.rotY, 0]}>
-            <mesh position={[0, m.height / 2, 0]}>
-              <coneGeometry args={[m.radius, m.height, 6]} />
-              <meshStandardMaterial color={i % 2 === 0 ? '#4d6b53' : '#5b665f'} roughness={0.96} />
+      {/* Majestic low-poly mountain range surrounding the valley */}
+      {mountains.map((m, i) => (
+        <group key={`mtn-${i}`} position={[m.x, -4, m.z]} rotation={[0, m.rotY, 0]}>
+          <mesh position={[0, m.height / 2, 0]}>
+            <coneGeometry args={[m.radius, m.height, 6]} />
+            <meshStandardMaterial color={i % 2 === 0 ? '#4d6b53' : '#5b665f'} roughness={0.96} />
+          </mesh>
+          {m.snowCap && (
+            <mesh position={[0, m.height * 0.84, 0]}>
+              <coneGeometry args={[m.radius * 0.34, m.height * 0.34, 6]} />
+              <meshStandardMaterial color="#f1f5f9" roughness={0.9} />
             </mesh>
-            {m.snowCap && (
-              <mesh position={[0, m.height * 0.84, 0]}>
-                <coneGeometry args={[m.radius * 0.34, m.height * 0.34, 6]} />
-                <meshStandardMaterial color="#f1f5f9" roughness={0.9} />
-              </mesh>
-            )}
-          </group>
-        ))}
-
-        <mesh ref={sunRef} position={[120, 140, -180]}>
-          <sphereGeometry args={[20, 20, 20]} />
-          <meshBasicMaterial color="#fff7d6" />
-        </mesh>
-        <mesh ref={moonRef} position={[-115, 80, -165]} visible={false}>
-          <sphereGeometry args={[12, 20, 20]} />
-          <meshBasicMaterial color="#e2e8f0" />
-        </mesh>
-        <group ref={cloudsRef}>
-          {clouds.map((c, i) => (
-            <group key={i} position={[c.x, c.y, c.z]} scale={c.scale}>
-              <mesh position={[0, 0, 0]}>
-                <dodecahedronGeometry args={[1.6, 0]} />
-                <meshStandardMaterial color="#f8fafc" roughness={1} />
-              </mesh>
-              <mesh position={[1.3, -0.25, 0.2]}>
-                <dodecahedronGeometry args={[1.15, 0]} />
-                <meshStandardMaterial color="#eef6f4" roughness={1} />
-              </mesh>
-              <mesh position={[-1.25, -0.3, -0.15]}>
-                <dodecahedronGeometry args={[1.05, 0]} />
-                <meshStandardMaterial color="#eef6f4" roughness={1} />
-              </mesh>
-            </group>
-          ))}
+          )}
         </group>
-      </group>
+      ))}
 
-      {/* Distant Tron megastructure skyline ring */}
-      <group visible={!isNature}>
-        {skyline.map((b, i) => (
-          <group key={i} position={[b.x, b.h / 2 - 4, b.z]}>
-            <mesh>
-              <boxGeometry args={[b.w, b.h, b.d]} />
-              <meshBasicMaterial color="#040918" />
+      <mesh ref={sunRef} position={[120, 140, -180]}>
+        <sphereGeometry args={[20, 20, 20]} />
+        <meshBasicMaterial color="#fff7d6" />
+      </mesh>
+      <mesh ref={moonRef} position={[-115, 80, -165]} visible={false}>
+        <sphereGeometry args={[12, 20, 20]} />
+        <meshBasicMaterial color="#e2e8f0" />
+      </mesh>
+      <group ref={cloudsRef}>
+        {clouds.map((c, i) => (
+          <group key={i} position={[c.x, c.y, c.z]} scale={c.scale}>
+            <mesh position={[0, 0, 0]}>
+              <dodecahedronGeometry args={[1.6, 0]} />
+              <meshStandardMaterial color="#f8fafc" roughness={1} />
             </mesh>
-            <mesh position={[0, b.h / 2 + 0.5, 0]}>
-              <boxGeometry args={[b.w * 1.02, 1.1, b.d * 1.02]} />
-              <meshBasicMaterial color={b.accent} transparent opacity={0.8} />
+            <mesh position={[1.3, -0.25, 0.2]}>
+              <dodecahedronGeometry args={[1.15, 0]} />
+              <meshStandardMaterial color="#eef6f4" roughness={1} />
+            </mesh>
+            <mesh position={[-1.25, -0.3, -0.15]}>
+              <dodecahedronGeometry args={[1.05, 0]} />
+              <meshStandardMaterial color="#eef6f4" roughness={1} />
             </mesh>
           </group>
         ))}

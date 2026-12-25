@@ -1,41 +1,6 @@
 @import "tailwindcss";
 
-:root,
-[data-theme="tron"] {
-  --bg: #060816;
-  --bg-elevated: rgba(12, 17, 38, 0.82);
-  --nav-bg: rgba(4, 8, 22, 0.82);
-  --surface: rgba(13, 19, 43, 0.74);
-  --surface-strong: rgba(18, 26, 58, 0.96);
-  --surface-soft: rgba(110, 168, 255, 0.08);
-  --line: rgba(126, 181, 255, 0.18);
-  --line-strong: rgba(126, 181, 255, 0.34);
-  --text-primary: #f3f7ff;
-  --text-secondary: #a7b6d4;
-  --text-muted: #6b7b9e;
-  --accent-cyan: #7cf7ff;
-  --accent-blue: #77a5ff;
-  --accent-violet: #8b5cf6;
-  --accent-pink: #ff4da6;
-  --glow-cyan: rgba(124, 247, 255, 0.22);
-  --glow-violet: rgba(139, 92, 246, 0.18);
-  --hero-gradient: linear-gradient(135deg, #7cf7ff 0%, #77a5ff 35%, #8b5cf6 68%, #ff4da6 100%);
-  --panel-gradient: linear-gradient(180deg, rgba(17, 24, 52, 0.86) 0%, rgba(10, 16, 36, 0.94) 100%);
-  --body-bg:
-    radial-gradient(circle at top left, rgba(124, 247, 255, 0.16), transparent 28%),
-    radial-gradient(circle at top right, rgba(139, 92, 246, 0.18), transparent 34%),
-    radial-gradient(circle at bottom center, rgba(255, 77, 166, 0.12), transparent 28%),
-    linear-gradient(180deg, #040611 0%, #070b19 45%, #050710 100%);
-  --grid-line: rgba(124, 247, 255, 0.045);
-  --grid-opacity: 0.38;
-  --btn-bg: linear-gradient(135deg, rgba(124, 247, 255, 0.16), rgba(119, 165, 255, 0.18));
-  --btn-border: rgba(124, 247, 255, 0.38);
-  --btn-shadow: 0 10px 30px rgba(124, 247, 255, 0.16);
-  --chip-bg: rgba(124, 247, 255, 0.06);
-  --chip-text: #d8e8ff;
-}
-
-[data-theme="nature"] {
+:root {
   --bg: #0f1f17;
   --bg-elevated: rgba(20, 40, 29, 0.84);
   --nav-bg: rgba(13, 27, 19, 0.86);
@@ -437,39 +402,4 @@ textarea {
     left: 50%;
     transform: translateX(-50%);
   }
-}
-
-@keyframes themeWipeExpand {
-  from {
-    clip-path: circle(0px at var(--wipe-x) var(--wipe-y));
-    opacity: 0.92;
-  }
-  to {
-    clip-path: circle(150vmax at var(--wipe-x) var(--wipe-y));
-    opacity: 1;
-  }
-}
-
-@keyframes themeWipeFade {
-  from {
-    clip-path: circle(150vmax at var(--wipe-x) var(--wipe-y));
-    opacity: 1;
-  }
-  to {
-    clip-path: circle(150vmax at var(--wipe-x) var(--wipe-y));
-    opacity: 0;
-  }
-}
-
-.theme-wipe-overlay {
-  background: var(--wipe-bg);
-  will-change: clip-path, opacity;
-}
-
-.theme-wipe-overlay[data-phase="expand"] {
-  animation: themeWipeExpand 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.theme-wipe-overlay[data-phase="fade"] {
-  animation: themeWipeFade 400ms ease-out forwards;
 }

@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { FaArrowLeft, FaCube } from 'react-icons/fa';
-import ThemeToggle from '@/components/theme/ThemeToggle';
 import WorldHUD from '@/components/world/WorldHUD';
 import WorldErrorBoundary from '@/components/world/WorldErrorBoundary';
 import type { PlayerReadout } from '@/components/world/PlayerController';
@@ -59,7 +58,6 @@ export default function WorldPage() {
             <FaArrowLeft aria-hidden="true" />
             Back to Portfolio
           </Link>
-          <ThemeToggle />
         </div>
 
         <div className="panel max-w-xl p-8 text-center md:p-10">

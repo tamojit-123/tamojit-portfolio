@@ -2,7 +2,6 @@
 
 import { WORLD_HALF_SIZE } from './Terrain';
 import { WORLD_ZONES } from './worldZones';
-import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import type { PlayerReadout } from './PlayerController';
 
@@ -14,10 +13,8 @@ const SIZE = 112;
 const HALF = SIZE / 2;
 
 export default function MiniRadar({ readout }: MiniRadarProps) {
-  const theme = useThemeStore((state) => state.theme);
   const visitedZones = useWorldStore((state) => state.visitedZones);
   const requestTeleport = useWorldStore((state) => state.requestTeleport);
-  const isNature = theme === 'nature';
 
   const toRadar = (coord: number) => HALF + (coord / WORLD_HALF_SIZE) * (HALF - 10);
   const px = Math.max(8, Math.min(SIZE - 8, toRadar(readout.x)));
@@ -59,7 +56,7 @@ export default function MiniRadar({ readout }: MiniRadarProps) {
             style={{
               left: `${zx}px`,
               top: `${zz}px`,
-              backgroundColor: isNature ? zone.natureColor : zone.tronColor,
+              backgroundColor: zone.color,
               opacity: visited ? 1 : 0.72,
             }}
             className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full transition-transform hover:scale-150"
