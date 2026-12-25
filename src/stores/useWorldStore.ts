@@ -10,6 +10,13 @@ export interface CollisionEvent {
   intensity: number; // 0.1 to 1.0
 }
 
+export interface TeleportTarget {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+}
+
 interface WorldState {
   activeZone: string | null;
   openPanel: string | null;
@@ -17,6 +24,8 @@ interface WorldState {
   mobileInput: MobileInput;
   soundEnabled: boolean;
   lastCollision: CollisionEvent | null;
+  teleportZoneId: string | null;
+  teleportTarget: TeleportTarget | null;
   setActiveZone: (zone: string | null) => void;
   setOpenPanel: (panel: string | null) => void;
   markZoneVisited: (zone: string) => void;
@@ -25,6 +34,10 @@ interface WorldState {
   toggleSound: () => void;
   setSoundEnabled: (enabled: boolean) => void;
   triggerCollision: (intensity: number) => void;
+  requestTeleport: (zoneId: string) => void;
+  executeTeleport: (target: TeleportTarget) => void;
+  clearTeleportTarget: () => void;
+  finishTeleport: () => void;
   resetWorld: () => void;
 }
 
@@ -35,6 +48,8 @@ export const useWorldStore = create<WorldState>((set) => ({
   mobileInput: { forward: 0, turn: 0 },
   soundEnabled: false,
   lastCollision: null,
+  teleportZoneId: null,
+  teleportTarget: null,
 
   setActiveZone: (zone) => set({ activeZone: zone }),
 
@@ -69,6 +84,14 @@ export const useWorldStore = create<WorldState>((set) => ({
       },
     })),
 
+  requestTeleport: (zoneId) => set({ teleportZoneId: zoneId, openPanel: null }),
+
+  executeTeleport: (target) => set({ teleportTarget: target }),
+
+  clearTeleportTarget: () => set({ teleportTarget: null }),
+
+  finishTeleport: () => set({ teleportZoneId: null }),
+
   resetWorld: () =>
     set({
       activeZone: null,
@@ -77,5 +100,7 @@ export const useWorldStore = create<WorldState>((set) => ({
       mobileInput: { forward: 0, turn: 0 },
       soundEnabled: false,
       lastCollision: null,
+      teleportZoneId: null,
+      teleportTarget: null,
     }),
 }));

@@ -26,7 +26,7 @@ describe('worldObstacles', () => {
     const allObstacles = [...NATURE_TREES, ...NATURE_ROCKS, ...TRON_TOWERS];
 
     for (const obs of allObstacles) {
-      expect(Math.hypot(obs.x, obs.z)).toBeGreaterThanOrEqual(11);
+      expect(Math.hypot(obs.x, obs.z)).toBeGreaterThanOrEqual(16);
       for (const zone of WORLD_ZONES) {
         const dist = Math.hypot(obs.x - zone.position[0], obs.z - zone.position[1]);
         expect(dist).toBeGreaterThan(zone.radius);

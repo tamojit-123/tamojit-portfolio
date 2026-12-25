@@ -18,9 +18,9 @@ export default function TronProps({ visible }: { visible: boolean }) {
   const particleGeo = useMemo(() => {
     const positions = new Float32Array(ENERGY_PARTICLE_COUNT * 3);
     for (let i = 0; i < ENERGY_PARTICLE_COUNT; i++) {
-      positions[i * 3] = deterministicRange(i * 5 + 21, -40, 40);
-      positions[i * 3 + 1] = deterministicRange(i * 5 + 22, 0.5, 12);
-      positions[i * 3 + 2] = deterministicRange(i * 5 + 23, -40, 40);
+      positions[i * 3] = deterministicRange(i * 5 + 21, -110, 110);
+      positions[i * 3 + 1] = deterministicRange(i * 5 + 22, 1.0, 16);
+      positions[i * 3 + 2] = deterministicRange(i * 5 + 23, -110, 110);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -31,13 +31,13 @@ export default function TronProps({ visible }: { visible: boolean }) {
     const dummy = new THREE.Object3D();
 
     TRON_TOWERS.forEach((t, i) => {
-      dummy.position.set(t.x, t.h / 2, t.z);
+      dummy.position.set(t.x, t.y + t.h / 2, t.z);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(t.w, t.h, t.d);
       dummy.updateMatrix();
       towerRef.current?.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(t.x, t.h + 0.08, t.z);
+      dummy.position.set(t.x, t.y + t.h + 0.08, t.z);
       dummy.scale.set(t.w * 1.04, 0.16, t.d * 1.04);
       dummy.updateMatrix();
       capRef.current?.setMatrixAt(i, dummy.matrix);
@@ -66,19 +66,19 @@ export default function TronProps({ visible }: { visible: boolean }) {
             <CuboidCollider
               key={`tower-${i}`}
               args={[t.w / 2, t.h / 2, t.d / 2]}
-              position={[t.x, t.h / 2, t.z]}
+              position={[t.x, t.y + t.h / 2, t.z]}
             />
           ))}
           {WORLD_ZONES.map((zone) => {
             const [x, z] = zone.position;
             const angle = Math.atan2(-x, -z);
-            const offsetX = x - Math.sin(angle) * 3.8;
-            const offsetZ = z - Math.cos(angle) * 3.8;
+            const offsetX = x - Math.sin(angle) * 5.2;
+            const offsetZ = z - Math.cos(angle) * 5.2;
             return (
               <CuboidCollider
                 key={`portal-${zone.id}`}
                 args={[2.3, 1.8, 0.45]}
-                position={[offsetX, 1.8, offsetZ]}
+                position={[offsetX, zone.elevation + 1.8, offsetZ]}
                 rotation={[0, angle, 0]}
               />
             );
@@ -105,10 +105,10 @@ export default function TronProps({ visible }: { visible: boolean }) {
       {WORLD_ZONES.map((zone) => {
         const [x, z] = zone.position;
         const angle = Math.atan2(-x, -z);
-        const offsetX = x - Math.sin(angle) * 3.8;
-        const offsetZ = z - Math.cos(angle) * 3.8;
+        const offsetX = x - Math.sin(angle) * 5.2;
+        const offsetZ = z - Math.cos(angle) * 5.2;
         return (
-          <group key={zone.id} position={[offsetX, 0, offsetZ]} rotation={[0, angle, 0]}>
+          <group key={zone.id} position={[offsetX, zone.elevation, offsetZ]} rotation={[0, angle, 0]}>
             {/* Base pad */}
             <mesh position={[0, 0.12, 0]}>
               <boxGeometry args={[4.8, 0.24, 2.2]} />

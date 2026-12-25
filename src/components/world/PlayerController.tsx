@@ -108,6 +108,24 @@ export default function PlayerController({
     if (!body) return;
 
     const dt = Math.min(delta, 0.05);
+    const worldStore = useWorldStore.getState();
+
+    // Handle fast-travel teleport requests cleanly
+    if (worldStore.teleportTarget) {
+      const target = worldStore.teleportTarget;
+      body.setTranslation({ x: target.x, y: target.y, z: target.z }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      playerYawRef.current = target.yaw;
+      speedRef.current = 0;
+      tempEuler.current.set(0, target.yaw, 0);
+      tempQuat.current.setFromEuler(tempEuler.current);
+      body.setRotation(
+        { x: tempQuat.current.x, y: tempQuat.current.y, z: tempQuat.current.z, w: tempQuat.current.w },
+        true
+      );
+      worldStore.clearTeleportTarget();
+    }
+
     const isTransitioning = useThemeStore.getState().isTransitioning;
 
     if (isTransitioning) {
@@ -183,7 +201,16 @@ export default function PlayerController({
     }
 
     const translation = body.translation();
-    playerPosRef.current.set(translation.x, translation.y, translation.z);
+    // Respawn back to spawn clearing if player drives off the island / platform edge
+    if (translation.y < -12) {
+      body.setTranslation({ x: 0, y: 2.2, z: 0 }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      playerYawRef.current = 0;
+      speedRef.current = 0;
+      playerPosRef.current.set(0, 2.2, 0);
+    } else {
+      playerPosRef.current.set(translation.x, translation.y, translation.z);
+    }
 
     // Throttled readout update (~5 Hz) to avoid React re-renders per frame
     if (onReadout && state.clock.elapsedTime - lastReadoutAtRef.current > 0.2) {

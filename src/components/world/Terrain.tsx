@@ -1,14 +1,21 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
-import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { CuboidCollider, HeightfieldCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useThemeStore } from '@/stores/useThemeStore';
+import {
+  buildHeightfieldData,
+  getDistanceToRoad,
+  getRoadPoints,
+  getTerrainHeight,
+  HEIGHTFIELD_SEGMENTS,
+  WORLD_SIZE,
+} from './terrainHeight';
+import { WORLD_ZONES } from './worldZones';
 
-export const WORLD_HALF_SIZE = 60;
-const WORLD_SIZE = WORLD_HALF_SIZE * 2;
-const WALL_HEIGHT = 4;
-const WALL_THICKNESS = 1;
+export { WORLD_HALF_SIZE } from './terrainHeight';
 
 const TRON_GRID_VERTEX = /* glsl */ `
   varying vec3 vWorldPos;
@@ -20,6 +27,7 @@ const TRON_GRID_VERTEX = /* glsl */ `
 `;
 
 const TRON_GRID_FRAGMENT = /* glsl */ `
+  uniform float uTime;
   varying vec3 vWorldPos;
 
   float gridLine(vec2 coord, float spacing, float width) {
@@ -30,22 +38,25 @@ const TRON_GRID_FRAGMENT = /* glsl */ `
 
   void main() {
     vec2 uv = vWorldPos.xz;
-    float minor = gridLine(uv, 2.0, 1.1);
-    float major = gridLine(uv, 10.0, 1.6);
+    float minor = gridLine(uv, 4.0, 1.15);
+    float major = gridLine(uv, 20.0, 1.8);
 
     float dist = length(uv);
-    float fade = 1.0 - smoothstep(28.0, 62.0, dist);
+    float fade = 1.0 - smoothstep(105.0, 220.0, dist);
+    float pulse = 0.5 + 0.5 * sin(dist * 0.09 - uTime * 2.1);
+    float pulseRing = smoothstep(0.92, 1.0, pulse) * 0.35;
 
-    vec3 baseColor = vec3(0.02, 0.035, 0.08);
+    vec3 baseColor = vec3(0.015, 0.03, 0.075);
     vec3 cyanGlow = vec3(0.0, 0.92, 1.0);
     vec3 orangeAccent = vec3(1.0, 0.42, 0.08);
+    float heightTint = smoothstep(0.0, 8.0, vWorldPos.y) * 0.2;
 
-    float axisHint = smoothstep(0.35, 0.0, min(abs(uv.x), abs(uv.y)));
+    float axisHint = smoothstep(0.65, 0.0, min(abs(uv.x), abs(uv.y)));
 
     vec3 color = baseColor;
-    color += cyanGlow * minor * 0.22 * fade;
-    color += cyanGlow * major * 0.68 * fade;
-    color += orangeAccent * axisHint * 0.45 * fade;
+    color += cyanGlow * (minor * 0.16 + major * 0.6 + heightTint) * fade;
+    color += cyanGlow * pulseRing * fade;
+    color += orangeAccent * axisHint * 0.35 * fade;
 
     gl_FragColor = vec4(color, 1.0);
   }
@@ -55,100 +66,209 @@ export default function Terrain() {
   const theme = useThemeStore((state) => state.theme);
   const isNature = theme === 'nature';
 
+  const { heightfieldData, terrainGeometry, roadCurves } = useMemo(() => {
+    const heights = buildHeightfieldData();
+
+    const geo = new THREE.PlaneGeometry(
+      WORLD_SIZE,
+      WORLD_SIZE,
+      HEIGHTFIELD_SEGMENTS,
+      HEIGHTFIELD_SEGMENTS
+    );
+    geo.rotateX(-Math.PI / 2);
+
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const colors = new Float32Array(pos.count * 3);
+    const col = new THREE.Color();
+
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vz = pos.getZ(i);
+      const vy = getTerrainHeight(vx, vz);
+      pos.setY(i, vy);
+
+      const roadDist = getDistanceToRoad(vx, vz);
+      if (roadDist < 3.6) {
+        col.set('#8d7b5d'); // Warm dirt trail
+      } else if (vy < -0.8) {
+        col.set('#c4a97d'); // Coastal sand
+      } else if (vy < 1.8) {
+        col.set('#376f42'); // Lush valley grass
+      } else if (vy < 4.5) {
+        col.set('#467a44'); // Sunlit meadow
+      } else {
+        col.set('#6c756b'); // Rocky hillside
+      }
+      colors[i * 3] = col.r;
+      colors[i * 3 + 1] = col.g;
+      colors[i * 3 + 2] = col.b;
+    }
+
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+
+    const curves = WORLD_ZONES.map((_, i) => {
+      const pts = getRoadPoints(i, 24).map(([x, y, z]) => new THREE.Vector3(x, y + 0.08, z));
+      return new THREE.CatmullRomCurve3(pts);
+    });
+
+    return { heightfieldData: heights, terrainGeometry: geo, roadCurves: curves };
+  }, []);
+
   const tronMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 } },
       vertexShader: TRON_GRID_VERTEX,
       fragmentShader: TRON_GRID_FRAGMENT,
       side: THREE.FrontSide,
     });
   }, []);
+  const tronMatRef = useRef<THREE.ShaderMaterial | null>(null);
 
   useEffect(() => {
+    tronMatRef.current = tronMaterial;
     return () => {
+      tronMatRef.current = null;
+      terrainGeometry.dispose();
       tronMaterial.dispose();
     };
-  }, [tronMaterial]);
+  }, [terrainGeometry, tronMaterial]);
+
+  useFrame((state) => {
+    if (!isNature && tronMatRef.current) {
+      tronMatRef.current.uniforms.uTime.value = state.clock.elapsedTime;
+    }
+  });
+
+  // Landmark coordinates along north road
+  const tunnelY = getTerrainHeight(0, -34);
+  const rampY = getTerrainHeight(30, -14);
+  const lookoutY = getTerrainHeight(-52, -48);
 
   return (
     <group>
-      {/* Persistent ground collider — tagged so collisions ignore resting on floor */}
+      {/* Persistent 300×300 Rapier HeightfieldCollider — zero artificial boundary walls! */}
       <RigidBody type="fixed" colliders={false} friction={0.9} restitution={0.05} userData={{ kind: 'ground' }}>
-        <CuboidCollider args={[WORLD_HALF_SIZE, 0.5, WORLD_HALF_SIZE]} position={[0, -0.5, 0]} />
-      </RigidBody>
-
-      {/* Boundary walls — tagged separately so hitting perimeter triggers thud & haptics */}
-      <RigidBody type="fixed" colliders={false} restitution={0.2} userData={{ kind: 'wall' }}>
-        <CuboidCollider
-          args={[WORLD_HALF_SIZE, WALL_HEIGHT, WALL_THICKNESS]}
-          position={[0, WALL_HEIGHT, -WORLD_HALF_SIZE]}
+        <HeightfieldCollider
+          args={[
+            HEIGHTFIELD_SEGMENTS,
+            HEIGHTFIELD_SEGMENTS,
+            Array.from(heightfieldData),
+            { x: WORLD_SIZE, y: 1, z: WORLD_SIZE },
+          ]}
         />
+        {/* Solid jump ramp along NE ridge */}
         <CuboidCollider
-          args={[WORLD_HALF_SIZE, WALL_HEIGHT, WALL_THICKNESS]}
-          position={[0, WALL_HEIGHT, WORLD_HALF_SIZE]}
-        />
-        <CuboidCollider
-          args={[WALL_THICKNESS, WALL_HEIGHT, WORLD_HALF_SIZE]}
-          position={[-WORLD_HALF_SIZE, WALL_HEIGHT, 0]}
-        />
-        <CuboidCollider
-          args={[WALL_THICKNESS, WALL_HEIGHT, WORLD_HALF_SIZE]}
-          position={[WORLD_HALF_SIZE, WALL_HEIGHT, 0]}
+          args={[3.2, 0.35, 6.2]}
+          position={[30, rampY + 1.15, -14]}
+          rotation={[0.24, -0.42, 0]}
         />
       </RigidBody>
 
-      {/* Nature ground visual */}
+      {/* Nature open-world island visual */}
       <group visible={isNature}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[WORLD_SIZE + 40, WORLD_SIZE + 40]} />
-          <meshStandardMaterial color="#2f5d3a" roughness={0.95} metalness={0.0} />
+        <mesh geometry={terrainGeometry} receiveShadow>
+          <meshStandardMaterial vertexColors roughness={0.95} metalness={0.0} />
         </mesh>
-        {/* Subtle dirt/sand clearing ring at origin */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} receiveShadow>
-          <ringGeometry args={[3.5, 8.5, 48]} />
-          <meshStandardMaterial color="#5f6b47" roughness={1} metalness={0} />
+
+        {/* Ocean water extending far to the horizon */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.4, 0]}>
+          <circleGeometry args={[520, 48]} />
+          <meshStandardMaterial color="#1d5f7a" roughness={0.22} metalness={0.35} transparent opacity={0.9} />
         </mesh>
-        {/* Stone plaza center marker */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
-          <circleGeometry args={[3.5, 32]} />
-          <meshStandardMaterial color="#736a58" roughness={0.9} metalness={0.05} />
+
+        {/* Center stone spawn plaza */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]} receiveShadow>
+          <circleGeometry args={[6.5, 36]} />
+          <meshStandardMaterial color="#7d725f" roughness={0.9} />
         </mesh>
-        {/* Simple wooden boundary markers on the perimeter */}
-        {[
-          [0, -WORLD_HALF_SIZE + 1],
-          [0, WORLD_HALF_SIZE - 1],
-          [-WORLD_HALF_SIZE + 1, 0],
-          [WORLD_HALF_SIZE - 1, 0],
-        ].map(([x, z], i) => (
-          <mesh key={i} position={[x, 0.6, z]} castShadow>
-            <boxGeometry args={[i < 2 ? WORLD_SIZE : 0.8, 1.2, i < 2 ? 0.8 : WORLD_SIZE]} />
-            <meshStandardMaterial color="#5c4033" roughness={0.9} />
+
+        {/* Wooden jump ramp */}
+        <mesh position={[30, rampY + 1.15, -14]} rotation={[0.24, -0.42, 0]} castShadow receiveShadow>
+          <boxGeometry args={[6.4, 0.7, 12.4]} />
+          <meshStandardMaterial color="#6e482c" roughness={0.85} />
+        </mesh>
+
+        {/* Elevated mountain lookout platform */}
+        <group position={[-52, lookoutY, -48]}>
+          <mesh position={[0, 1.5, 0]} castShadow receiveShadow>
+            <boxGeometry args={[10, 0.45, 10]} />
+            <meshStandardMaterial color="#6a462d" roughness={0.9} />
           </mesh>
-        ))}
+          {[
+            [-4.4, 0.75, -4.4],
+            [4.4, 0.75, -4.4],
+            [-4.4, 0.75, 4.4],
+            [4.4, 0.75, 4.4],
+          ].map(([px, py, pz], idx) => (
+            <mesh key={idx} position={[px, py, pz]} castShadow>
+              <boxGeometry args={[0.45, 1.8, 0.45]} />
+              <meshStandardMaterial color="#4a3120" roughness={0.9} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* Wooden trail bridge arch over the north path */}
+        <group position={[0, tunnelY, -34]}>
+          <mesh position={[-4.5, 2.2, 0]} castShadow>
+            <boxGeometry args={[0.6, 4.4, 0.6]} />
+            <meshStandardMaterial color="#4a3120" roughness={0.9} />
+          </mesh>
+          <mesh position={[4.5, 2.2, 0]} castShadow>
+            <boxGeometry args={[0.6, 4.4, 0.6]} />
+            <meshStandardMaterial color="#4a3120" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 4.4, 0]} castShadow>
+            <boxGeometry args={[10.2, 0.55, 1.2]} />
+            <meshStandardMaterial color="#5e3d28" roughness={0.9} />
+          </mesh>
+        </group>
       </group>
 
-      {/* Tron ground visual */}
+      {/* Tron endless neon grid visual */}
       <group visible={!isNature}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} material={tronMaterial} receiveShadow>
-          <planeGeometry args={[WORLD_SIZE + 60, WORLD_SIZE + 60]} />
+        <mesh geometry={terrainGeometry} material={tronMaterial} receiveShadow />
+
+        {/* Infinite-feeling outer horizon plane */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.5, 0]}>
+          <circleGeometry args={[520, 48]} />
+          <meshBasicMaterial color="#030712" />
         </mesh>
-        {/* Center spawn ring */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-          <ringGeometry args={[3.2, 3.6, 48]} />
-          <meshBasicMaterial color="#00f5ff" transparent opacity={0.8} />
+
+        {/* Glowing center spawn ring */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+          <ringGeometry args={[5.5, 6.2, 48]} />
+          <meshBasicMaterial color="#00f5ff" transparent opacity={0.85} />
         </mesh>
-        {/* Glowing perimeter rails */}
-        {[
-          [0, -WORLD_HALF_SIZE + 0.5],
-          [0, WORLD_HALF_SIZE - 0.5],
-          [-WORLD_HALF_SIZE + 0.5, 0],
-          [WORLD_HALF_SIZE - 0.5, 0],
-        ].map(([x, z], i) => (
-          <mesh key={i} position={[x, 0.6, z]}>
-            <boxGeometry args={[i < 2 ? WORLD_SIZE : 0.35, 1.2, i < 2 ? 0.35 : WORLD_SIZE]} />
+
+        {/* Curved glowing road ribbons to all 6 zones */}
+        {roadCurves.map((curve, i) => (
+          <mesh key={i}>
+            <tubeGeometry args={[curve, 32, 0.22, 6, false]} />
+            <meshBasicMaterial color={i % 2 === 0 ? '#00f5ff' : '#ff6b1a'} transparent opacity={0.65} />
+          </mesh>
+        ))}
+
+        {/* Neon jump ramp */}
+        <mesh position={[30, rampY + 1.15, -14]} rotation={[0.24, -0.42, 0]}>
+          <boxGeometry args={[6.4, 0.7, 12.4]} />
+          <meshStandardMaterial
+            color="#071226"
+            emissive="#00f5ff"
+            emissiveIntensity={1.1}
+            roughness={0.2}
+            metalness={0.9}
+          />
+        </mesh>
+
+        {/* Neon tunnel arches along the north highway */}
+        {[-28, -34, -40].map((tz) => (
+          <mesh key={tz} position={[0, getTerrainHeight(0, tz), tz]}>
+            <torusGeometry args={[5.4, 0.24, 10, 32, Math.PI]} />
             <meshStandardMaterial
-              color="#0b1830"
-              emissive={i < 2 ? '#00f5ff' : '#ff6b1a'}
-              emissiveIntensity={1.6}
+              color="#00f5ff"
+              emissive="#00f5ff"
+              emissiveIntensity={1.8}
               toneMapped={false}
             />
           </mesh>

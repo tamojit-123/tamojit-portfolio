@@ -10,6 +10,7 @@ import PortfolioPanel from './PortfolioPanel';
 import AudioManager from './AudioManager';
 import TouchControls from './TouchControls';
 import MiniRadar from './MiniRadar';
+import FastTravelOverlay from './FastTravelOverlay';
 import { WORLD_ZONES } from './worldZones';
 
 interface WorldHUDProps {
@@ -166,6 +167,9 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
 
       {/* Slide-over portfolio panel (stays open across theme switches) */}
       <PortfolioPanel />
+
+      {/* Fast travel fade transition */}
+      <FastTravelOverlay />
 
       {/* Ambient procedural audio */}
       <AudioManager />

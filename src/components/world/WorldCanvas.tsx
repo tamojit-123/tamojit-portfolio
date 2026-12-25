@@ -12,6 +12,7 @@ import CameraRig from './CameraRig';
 import NatureProps from './environments/NatureProps';
 import TronProps from './environments/TronProps';
 import ZoneBeacons from './ZoneBeacons';
+import SkyDome from './SkyDome';
 
 interface WorldCanvasProps {
   onReadout?: (readout: PlayerReadout) => void;
@@ -35,8 +36,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
-  const bgColor = isNature ? '#1b3826' : '#040712';
-  const fogColor = isNature ? '#254a32' : '#050918';
+  const fogColor = isNature ? '#b5d6d0' : '#061124';
 
   if (contextLost) {
     return (
@@ -64,7 +64,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
         shadows
         dpr={dpr}
         frameloop={pageHidden ? 'never' : 'always'}
-        camera={{ position: [0, 6.2, 12], fov: 52, near: 0.1, far: 250 }}
+        camera={{ position: [0, 7.5, 14], fov: 54, near: 0.2, far: 900 }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           const canvas = gl.domElement;
@@ -83,28 +83,28 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
           onIncline={() => setDpr(1.75)}
           onDecline={() => setDpr(1)}
         />
-        {/* Background and fog update live without remounting Canvas */}
-        <color attach="background" args={[bgColor]} />
-        <fog attach="fog" args={[fogColor, 26, 95]} />
+        {/* Sky dome + distant skyline / sun / clouds */}
+        <SkyDome isNature={isNature} />
+        <fog attach="fog" args={[fogColor, isNature ? 110 : 95, isNature ? 320 : 300]} />
 
         {/* Theme-aware lighting */}
         <hemisphereLight
           args={[
             isNature ? '#fef3c7' : '#0ea5e9',
             isNature ? '#1c3b25' : '#050710',
-            isNature ? 0.9 : 0.45,
+            isNature ? 0.95 : 0.45,
           ]}
         />
         <directionalLight
-          position={isNature ? [22, 32, 18] : [14, 24, 16]}
-          intensity={isNature ? 2.1 : 1.1}
+          position={isNature ? [55, 72, 42] : [40, 60, 40]}
+          intensity={isNature ? 2.2 : 1.1}
           color={isNature ? '#fff3cf' : '#7cf7ff'}
           castShadow
           shadow-mapSize={[1024, 1024]}
-          shadow-camera-left={-35}
-          shadow-camera-right={35}
-          shadow-camera-top={35}
-          shadow-camera-bottom={-35}
+          shadow-camera-left={-95}
+          shadow-camera-right={95}
+          shadow-camera-top={95}
+          shadow-camera-bottom={-95}
         />
         <pointLight
           position={[-14, 8, -14]}
