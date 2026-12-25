@@ -31,26 +31,35 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const key = event.key.toLowerCase();
-      if ((key === 'e' || key === 'enter') && activeZone && !openPanel) {
-        const target = event.target;
-        if (
-          target instanceof HTMLElement &&
-          (target.tagName === 'BUTTON' ||
-            target.tagName === 'A' ||
-            target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA')
-        ) {
-          return;
-        }
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      const target = event.target;
+      const isTextInput =
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTextInput) return;
+
+      const isE = event.key.toLowerCase() === 'e' || event.code === 'KeyE';
+      const isEnter = event.key === 'Enter';
+      const isInteractiveEl =
+        target instanceof HTMLElement &&
+        (target.tagName === 'BUTTON' || target.tagName === 'A');
+
+      // Always allow E outside text inputs (even when a HUD button is focused)
+      if (!isE && !(isEnter && !isInteractiveEl)) return;
+
+      const store = useWorldStore.getState();
+      if (store.activeZone && !store.openPanel) {
         event.preventDefault();
-        setOpenPanel(activeZone);
+        store.markZoneVisited(store.activeZone);
+        store.setOpenPanel(store.activeZone);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeZone, openPanel, setOpenPanel]);
+  }, []);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
