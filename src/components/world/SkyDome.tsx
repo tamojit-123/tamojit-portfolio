@@ -140,6 +140,23 @@ export default function SkyDome({ isNature }: { isNature: boolean }) {
     });
   }, []);
 
+  const mountains = useMemo(() => {
+    return Array.from({ length: 28 }, (_, i) => {
+      const angle = (i / 28) * Math.PI * 2;
+      const dist = deterministicRange(i * 4 + 300, 175, 220);
+      const height = deterministicRange(i * 4 + 301, 38, 92);
+      const radius = deterministicRange(i * 4 + 302, 26, 48);
+      return {
+        x: Math.cos(angle) * dist,
+        z: Math.sin(angle) * dist,
+        height,
+        radius,
+        rotY: deterministicRange(i * 4 + 303, 0, Math.PI * 2),
+        snowCap: height > 60,
+      };
+    });
+  }, []);
+
   useEffect(() => {
     natureMatRef.current = natureMat;
     return () => {
@@ -199,8 +216,24 @@ export default function SkyDome({ isNature }: { isNature: boolean }) {
         <sphereGeometry args={[480, 24, 16]} />
       </mesh>
 
-      {/* Nature sun, moon & drifting stylized clouds */}
+      {/* Nature sun, moon, drifting stylized clouds & mountain horizon ring */}
       <group visible={isNature}>
+        {/* Majestic low-poly mountain range surrounding the valley */}
+        {mountains.map((m, i) => (
+          <group key={`mtn-${i}`} position={[m.x, -4, m.z]} rotation={[0, m.rotY, 0]}>
+            <mesh position={[0, m.height / 2, 0]}>
+              <coneGeometry args={[m.radius, m.height, 6]} />
+              <meshStandardMaterial color={i % 2 === 0 ? '#4d6b53' : '#5b665f'} roughness={0.96} />
+            </mesh>
+            {m.snowCap && (
+              <mesh position={[0, m.height * 0.84, 0]}>
+                <coneGeometry args={[m.radius * 0.34, m.height * 0.34, 6]} />
+                <meshStandardMaterial color="#f1f5f9" roughness={0.9} />
+              </mesh>
+            )}
+          </group>
+        ))}
+
         <mesh ref={sunRef} position={[120, 140, -180]}>
           <sphereGeometry args={[20, 20, 20]} />
           <meshBasicMaterial color="#fff7d6" />

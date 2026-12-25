@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
 import { getTerrainHeight } from '../terrainHeight';
 import { LAKE_CENTER, WATERFALL_POS } from '../worldObstacles';
-import { NATURE_MODEL_PATHS } from './natureGltf';
+import { NATURE_MODEL_PATHS, applyNaturalPalette } from './natureGltf';
 
 const MIST_COUNT = 42;
 
@@ -29,6 +29,12 @@ export default function NatureWater({ visible }: { visible: boolean }) {
       if (obj instanceof THREE.Mesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
+        const raw = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+        if (raw) {
+          const mat = raw.clone();
+          applyNaturalPalette(mat);
+          obj.material = mat;
+        }
       }
     });
     return clone;
@@ -182,12 +188,12 @@ export default function NatureWater({ visible }: { visible: boolean }) {
         />
       </points>
 
-      {/* Kenney wooden bridge over river */}
+      {/* Kenney wooden bridge over river (raw ~1.04 wide, 0.4 tall -> scale 7x) */}
       <primitive
         object={bridgeClone}
         position={[bridgeX, bridgeY - 0.15, bridgeZ]}
         rotation={[0, Math.PI / 2, 0]}
-        scale={[3.2, 2.4, 3.2]}
+        scale={[7.2, 5.2, 6.2]}
       />
     </group>
   );

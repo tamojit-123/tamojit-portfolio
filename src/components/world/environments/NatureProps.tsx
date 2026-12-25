@@ -16,10 +16,16 @@ import {
 } from '../worldObstacles';
 import { WORLD_ZONES } from '../worldZones';
 import InstancedGltfGroup, { type InstanceTransform } from './InstancedGltfGroup';
-import { NATURE_MODEL_PATHS } from './natureGltf';
+import { NATURE_MODEL_PATHS, applyNaturalPalette } from './natureGltf';
 
 const EMBER_COUNT = 26;
 const MUSHROOM_COUNT = 28;
+
+const VILLAGE_HOMES = [
+  { x: -18, z: -18, rotY: 0.65, roof: '#8c3b2b', wall: '#d6c5ab' },
+  { x: 18, z: -20, rotY: -0.58, roof: '#3c4a5c', wall: '#d8cbb8' },
+  { x: -20, z: 22, rotY: 2.35, roof: '#6b4226', wall: '#d2c2a8' },
+];
 
 function toTreeTransforms(species: TreeSpecies): InstanceTransform[] {
   return NATURE_TREES.filter((t) => t.species === species).map((t) => ({
@@ -88,7 +94,7 @@ export default function NatureProps({ visible }: { visible: boolean }) {
       const rad = deterministicRange(i * 4 + 2, 1.8, 3.8);
       const x = base.x + Math.cos(ang) * rad;
       const z = base.z + Math.sin(ang) * rad;
-      const s = deterministicRange(i * 4 + 3, 1.0, 1.8);
+      const s = deterministicRange(i * 4 + 3, 3.0, 5.2);
       return {
         x,
         y: getTerrainHeight(x, z) - 0.04,
@@ -101,51 +107,30 @@ export default function NatureProps({ visible }: { visible: boolean }) {
     });
   }, []);
 
-  const tentClone = useMemo(() => {
-    const c = tentScene.clone(true);
+  const cloneWithNaturalPalette = (src: THREE.Object3D) => {
+    const c = src.clone(true);
     c.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.castShadow = true;
         o.receiveShadow = true;
-      }
-    });
-    return c;
-  }, [tentScene]);
-
-  const campfireClone = useMemo(() => {
-    const c = campfireScene.clone(true);
-    c.traverse((o) => {
-      if (o instanceof THREE.Mesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-    return c;
-  }, [campfireScene]);
-
-  const logStackClone = useMemo(() => {
-    const c = logStackScene.clone(true);
-    c.traverse((o) => {
-      if (o instanceof THREE.Mesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-    return c;
-  }, [logStackScene]);
-
-  const stumpClones = useMemo(() => {
-    return [0, 1, 2].map(() => {
-      const c = stumpScene.clone(true);
-      c.traverse((o) => {
-        if (o instanceof THREE.Mesh) {
-          o.castShadow = true;
-          o.receiveShadow = true;
+        const raw = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (raw) {
+          const mat = raw.clone();
+          applyNaturalPalette(mat);
+          o.material = mat;
         }
-      });
-      return c;
+      }
     });
-  }, [stumpScene]);
+    return c;
+  };
+
+  const tentClone = useMemo(() => cloneWithNaturalPalette(tentScene), [tentScene]);
+  const campfireClone = useMemo(() => cloneWithNaturalPalette(campfireScene), [campfireScene]);
+  const logStackClone = useMemo(() => cloneWithNaturalPalette(logStackScene), [logStackScene]);
+  const stumpClones = useMemo(
+    () => [0, 1, 2].map(() => cloneWithNaturalPalette(stumpScene)),
+    [stumpScene]
+  );
 
   const emberGeo = useMemo(() => {
     const positions = new Float32Array(EMBER_COUNT * 3);
@@ -210,15 +195,15 @@ export default function NatureProps({ visible }: { visible: boolean }) {
           {NATURE_TREES.map((t, i) => (
             <CylinderCollider
               key={`tree-${i}`}
-              args={[1.4 * t.scale, 0.34 * t.scale]}
-              position={[t.x, t.y + 1.4 * t.scale, t.z]}
+              args={[0.55 * t.scale, 0.14 * t.scale]}
+              position={[t.x, t.y + 0.55 * t.scale, t.z]}
             />
           ))}
           {NATURE_ROCKS.map((r, i) => (
             <BallCollider
               key={`rock-${i}`}
-              args={[0.58 * Math.max(r.sx, r.sz)]}
-              position={[r.x, r.y + r.sy * 0.28, r.z]}
+              args={[0.26 * Math.max(r.sx, r.sz)]}
+              position={[r.x, r.y + r.sy * 0.14, r.z]}
             />
           ))}
           {/* Cabin collider at campsite */}
@@ -226,6 +211,15 @@ export default function NatureProps({ visible }: { visible: boolean }) {
             args={[2.4, 2.0, 2.6]}
             position={[CAMP_CENTER.x - 4.8, campY + 2.0, CAMP_CENTER.z - 2.6]}
           />
+          {/* Village cottage colliders */}
+          {VILLAGE_HOMES.map((home, idx) => (
+            <CuboidCollider
+              key={`home-col-${idx}`}
+              args={[2.6, 2.2, 2.9]}
+              position={[home.x, getTerrainHeight(home.x, home.z) + 2.2, home.z]}
+              rotation={[0, home.rotY, 0]}
+            />
+          ))}
           {WORLD_ZONES.map((zone) => {
             const [x, z] = zone.position;
             const angle = Math.atan2(-x, -z);
@@ -263,11 +257,54 @@ export default function NatureProps({ visible }: { visible: boolean }) {
         emissiveIntensity={0.45}
       />
 
+      {/* Cozy valley village cottages visible from spawn */}
+      {VILLAGE_HOMES.map((home, idx) => {
+        const hy = getTerrainHeight(home.x, home.z);
+        return (
+          <group key={`home-${idx}`} position={[home.x, hy, home.z]} rotation={[0, home.rotY, 0]}>
+            {/* Stone base */}
+            <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
+              <boxGeometry args={[5.4, 0.6, 6.0]} />
+              <meshStandardMaterial color="#6b7280" roughness={0.95} />
+            </mesh>
+            {/* Plaster walls */}
+            <mesh position={[0, 2.0, 0]} castShadow receiveShadow>
+              <boxGeometry args={[4.8, 2.8, 5.4]} />
+              <meshStandardMaterial color={home.wall} roughness={0.9} />
+            </mesh>
+            {/* Pitched tiled roof */}
+            <mesh position={[0, 4.45, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+              <coneGeometry args={[4.6, 2.8, 4]} />
+              <meshStandardMaterial color={home.roof} roughness={0.85} />
+            </mesh>
+            {/* Timber front door */}
+            <mesh position={[0, 1.35, 2.72]}>
+              <boxGeometry args={[1.15, 2.1, 0.1]} />
+              <meshStandardMaterial color="#5c3a21" roughness={0.9} />
+            </mesh>
+            {/* Warm glowing side & front windows */}
+            <mesh position={[1.4, 2.1, 2.72]}>
+              <boxGeometry args={[0.9, 0.85, 0.08]} />
+              <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={1.5} />
+            </mesh>
+            <mesh position={[-1.4, 2.1, 2.72]}>
+              <boxGeometry args={[0.9, 0.85, 0.08]} />
+              <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={1.5} />
+            </mesh>
+            {/* Stone chimney */}
+            <mesh position={[1.35, 5.0, -1.2]} castShadow>
+              <boxGeometry args={[0.8, 2.4, 0.8]} />
+              <meshStandardMaterial color="#57534e" roughness={0.95} />
+            </mesh>
+          </group>
+        );
+      })}
+
       {/* === Cozy Cabin & Campsite Landmark === */}
       <group position={[CAMP_CENTER.x, campY, CAMP_CENTER.z]}>
         {/* Campfire stones + animated flame + embers */}
         <group position={[0.4, 0, 1.2]}>
-          <primitive object={campfireClone} scale={[2.2, 2.2, 2.2]} />
+          <primitive object={campfireClone} scale={[5.0, 5.0, 5.0]} />
           <group ref={flameRef} position={[0, 0.35, 0]}>
             <mesh position={[0, 0.35, 0]}>
               <coneGeometry args={[0.38, 0.95, 7]} />
@@ -300,9 +337,9 @@ export default function NatureProps({ visible }: { visible: boolean }) {
         {/* Open explorer tent */}
         <primitive
           object={tentClone}
-          position={[4.2, 0, -1.6]}
+          position={[4.6, 0, -1.6]}
           rotation={[0, -Math.PI * 0.68, 0]}
-          scale={[2.6, 2.6, 2.6]}
+          scale={[5.2, 5.2, 5.2]}
         />
 
         {/* Woodpile stack */}
@@ -310,7 +347,7 @@ export default function NatureProps({ visible }: { visible: boolean }) {
           object={logStackClone}
           position={[-1.4, 0, -2.5]}
           rotation={[0, 0.4, 0]}
-          scale={[2.4, 2.4, 2.4]}
+          scale={[4.8, 4.8, 4.8]}
         />
 
         {/* Three tree stump seats around the campfire */}
@@ -323,7 +360,7 @@ export default function NatureProps({ visible }: { visible: boolean }) {
             key={`stump-${i}`}
             object={stumpClones[i]}
             position={[sx, sy, sz]}
-            scale={[2.1, 2.1, 2.1]}
+            scale={[4.4, 4.4, 4.4]}
           />
         ))}
 

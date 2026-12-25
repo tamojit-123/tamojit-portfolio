@@ -2,8 +2,8 @@ import { deterministicRange } from '@/lib/deterministic';
 import { getDistanceToRoad, getTerrainHeight, WORLD_HALF_SIZE } from './terrainHeight';
 import { isNearAnyZone } from './worldZones';
 
-export const TREE_COUNT = 175;
-export const ROCK_COUNT = 72;
+export const TREE_COUNT = 210;
+export const ROCK_COUNT = 78;
 export const TOWER_COUNT = 96;
 
 export const CAMP_CENTER = { x: -34, z: 18, radius: 13 };
@@ -84,7 +84,8 @@ function generateTrees(): TreeObstacle[] {
       x,
       y,
       z,
-      scale: deterministicRange(seed * 3 + 3, 1.35, 2.75),
+      // Kenney tree GLBs are ~1.23–1.71 raw units tall -> scale 4.8–8.8x for lush 7–14m trees
+      scale: deterministicRange(seed * 3 + 3, 4.8, 8.8),
       rotY: deterministicRange(seed * 3 + 4, 0, Math.PI * 2),
       species,
     });
@@ -111,9 +112,10 @@ function generateRocks(): RockObstacle[] {
       x,
       y,
       z,
-      sx: deterministicRange(seed * 5 + 3, 1.25, 2.9),
-      sy: deterministicRange(seed * 5 + 4, 1.0, 2.35),
-      sz: deterministicRange(seed * 5 + 5, 1.25, 2.7),
+      // Kenney rock GLBs are ~0.19–0.26 raw units tall -> scale up for real boulders
+      sx: deterministicRange(seed * 5 + 3, 3.6, 7.6),
+      sy: deterministicRange(seed * 5 + 4, 3.4, 7.2),
+      sz: deterministicRange(seed * 5 + 5, 3.6, 7.2),
       rotY: deterministicRange(seed * 5 + 6, 0, Math.PI * 2),
       variant: seed % 2 === 0 ? 'large' : 'small',
     });
