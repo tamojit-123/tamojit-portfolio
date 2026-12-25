@@ -3,6 +3,7 @@ import type { Theme as ThemeMode } from './useThemeStore';
 
 export const TOTAL_COLLECTIBLES = 12;
 export const TOTAL_CHECKPOINTS = 6;
+export const TOTAL_BOWLING_PINS = 10;
 const STORAGE_KEY = 'tamojit-world-progress-v1';
 
 export interface AchievementDef {
@@ -24,6 +25,8 @@ interface PersistedProgress {
   collectedIds: string[];
   bestTimes: Partial<Record<ThemeMode, number>>;
   unlockedAchievements: string[];
+  bestJumpMeters: Partial<Record<ThemeMode, number>>;
+  bowlingStrikes: number;
 }
 
 export interface GameToastMessage {
@@ -36,6 +39,10 @@ interface GameState {
   collectedIds: string[];
   bestTimes: Partial<Record<ThemeMode, number>>;
   unlockedAchievements: string[];
+  bestJumpMeters: Partial<Record<ThemeMode, number>>;
+  bowlingStrikes: number;
+  bowlingKnocked: number;
+  bowlingResetKey: number;
   achievementsOpen: boolean;
   raceActive: boolean;
   raceTheme: ThemeMode | null;
@@ -46,6 +53,9 @@ interface GameState {
   collectItem: (id: string) => boolean;
   unlockAchievement: (id: string) => boolean;
   setAchievementsOpen: (open: boolean) => void;
+  recordJump: (distanceMeters: number, airSeconds: number, theme: ThemeMode) => boolean;
+  setBowlingKnocked: (count: number) => void;
+  resetBowlingPins: () => void;
   startRace: (theme: ThemeMode, nowMs?: number) => void;
   advanceCheckpoint: (index: number, theme: ThemeMode, nowMs?: number) => {
     advanced: boolean;
@@ -61,11 +71,25 @@ interface GameState {
 
 function readPersisted(): PersistedProgress {
   if (typeof window === 'undefined') {
-    return { collectedIds: [], bestTimes: {}, unlockedAchievements: [] };
+    return {
+      collectedIds: [],
+      bestTimes: {},
+      unlockedAchievements: [],
+      bestJumpMeters: {},
+      bowlingStrikes: 0,
+    };
   }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { collectedIds: [], bestTimes: {}, unlockedAchievements: [] };
+    if (!raw) {
+      return {
+        collectedIds: [],
+        bestTimes: {},
+        unlockedAchievements: [],
+        bestJumpMeters: {},
+        bowlingStrikes: 0,
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<PersistedProgress>;
     return {
       collectedIds: Array.isArray(parsed.collectedIds) ? parsed.collectedIds : [],
@@ -73,9 +97,23 @@ function readPersisted(): PersistedProgress {
       unlockedAchievements: Array.isArray(parsed.unlockedAchievements)
         ? parsed.unlockedAchievements
         : [],
+      bestJumpMeters:
+        parsed.bestJumpMeters && typeof parsed.bestJumpMeters === 'object'
+          ? parsed.bestJumpMeters
+          : {},
+      bowlingStrikes:
+        typeof parsed.bowlingStrikes === 'number' && Number.isFinite(parsed.bowlingStrikes)
+          ? parsed.bowlingStrikes
+          : 0,
     };
   } catch {
-    return { collectedIds: [], bestTimes: {}, unlockedAchievements: [] };
+    return {
+      collectedIds: [],
+      bestTimes: {},
+      unlockedAchievements: [],
+      bestJumpMeters: {},
+      bowlingStrikes: 0,
+    };
   }
 }
 
@@ -88,10 +126,24 @@ function writePersisted(data: PersistedProgress): void {
   }
 }
 
+function snapshotPersisted(state: GameState): PersistedProgress {
+  return {
+    collectedIds: state.collectedIds,
+    bestTimes: state.bestTimes,
+    unlockedAchievements: state.unlockedAchievements,
+    bestJumpMeters: state.bestJumpMeters,
+    bowlingStrikes: state.bowlingStrikes,
+  };
+}
+
 export const useGameStore = create<GameState>((set, get) => ({
   collectedIds: [],
   bestTimes: {},
   unlockedAchievements: [],
+  bestJumpMeters: {},
+  bowlingStrikes: 0,
+  bowlingKnocked: 0,
+  bowlingResetKey: 0,
   achievementsOpen: false,
   raceActive: false,
   raceTheme: null,
@@ -105,6 +157,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       collectedIds: saved.collectedIds,
       bestTimes: saved.bestTimes,
       unlockedAchievements: saved.unlockedAchievements,
+      bestJumpMeters: saved.bestJumpMeters,
+      bowlingStrikes: saved.bowlingStrikes,
     });
   },
 
@@ -114,11 +168,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const def = ACHIEVEMENTS.find((a) => a.id === id);
     if (!def) return false;
     const next = [...state.unlockedAchievements, id];
-    writePersisted({
-      collectedIds: state.collectedIds,
-      bestTimes: state.bestTimes,
-      unlockedAchievements: next,
-    });
+    writePersisted({ ...snapshotPersisted(state), unlockedAchievements: next });
     set({
       unlockedAchievements: next,
       toast: {
@@ -136,11 +186,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     if (state.collectedIds.includes(id)) return false;
     const next = [...state.collectedIds, id];
-    writePersisted({
-      collectedIds: next,
-      bestTimes: state.bestTimes,
-      unlockedAchievements: state.unlockedAchievements,
-    });
+    writePersisted({ ...snapshotPersisted(state), collectedIds: next });
     set({
       collectedIds: next,
       toast: {
@@ -156,6 +202,60 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (next.length >= TOTAL_COLLECTIBLES) get().unlockAchievement('master-collector');
     return true;
   },
+
+  recordJump: (distanceMeters, airSeconds, theme) => {
+    if (!Number.isFinite(distanceMeters) || distanceMeters < 4) return false;
+    const rounded = Math.round(distanceMeters * 10) / 10;
+    const state = get();
+    const prevBest = state.bestJumpMeters[theme] ?? 0;
+    const isBest = rounded > prevBest;
+    const nextBest = isBest ? { ...state.bestJumpMeters, [theme]: rounded } : state.bestJumpMeters;
+    if (isBest) {
+      writePersisted({ ...snapshotPersisted(state), bestJumpMeters: nextBest });
+    }
+    set({
+      bestJumpMeters: nextBest,
+      toast: {
+        id: (state.toast?.id ?? 0) + 1,
+        title: isBest ? `New Jump Record: ${rounded.toFixed(1)} m!` : `Big Air: ${rounded.toFixed(1)} m`,
+        subtitle: `${airSeconds.toFixed(2)}s airtime (${theme.toUpperCase()})`,
+      },
+    });
+    return isBest;
+  },
+
+  setBowlingKnocked: (count) => {
+    const clamped = Math.max(0, Math.min(TOTAL_BOWLING_PINS, count));
+    const state = get();
+    if (clamped === state.bowlingKnocked) return;
+    const isNewStrike = clamped === TOTAL_BOWLING_PINS && state.bowlingKnocked < TOTAL_BOWLING_PINS;
+    if (isNewStrike) {
+      const nextStrikes = state.bowlingStrikes + 1;
+      writePersisted({ ...snapshotPersisted(state), bowlingStrikes: nextStrikes });
+      set({
+        bowlingKnocked: clamped,
+        bowlingStrikes: nextStrikes,
+        toast: {
+          id: (state.toast?.id ?? 0) + 1,
+          title: 'STRIKE! 10/10 Pins Down',
+          subtitle: `Total strikes: ${nextStrikes} — click Reset Pins to play again`,
+        },
+      });
+    } else {
+      set({ bowlingKnocked: clamped });
+    }
+  },
+
+  resetBowlingPins: () =>
+    set((state) => ({
+      bowlingKnocked: 0,
+      bowlingResetKey: state.bowlingResetKey + 1,
+      toast: {
+        id: (state.toast?.id ?? 0) + 1,
+        title: 'Bowling Pins Reset',
+        subtitle: 'Line up your shot on the west lane!',
+      },
+    })),
 
   startRace: (theme, nowMs = Date.now()) =>
     set((state) => ({
@@ -194,11 +294,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const prevBest = state.bestTimes[theme];
     const isBest = prevBest === undefined || elapsed < prevBest;
     const nextBestTimes = isBest ? { ...state.bestTimes, [theme]: elapsed } : state.bestTimes;
-    writePersisted({
-      collectedIds: state.collectedIds,
-      bestTimes: nextBestTimes,
-      unlockedAchievements: state.unlockedAchievements,
-    });
+    writePersisted({ ...snapshotPersisted(state), bestTimes: nextBestTimes });
 
     set({
       raceActive: false,
@@ -232,11 +328,21 @@ export const useGameStore = create<GameState>((set, get) => ({
   clearToast: () => set({ toast: null }),
 
   resetProgress: () => {
-    writePersisted({ collectedIds: [], bestTimes: {}, unlockedAchievements: [] });
+    writePersisted({
+      collectedIds: [],
+      bestTimes: {},
+      unlockedAchievements: [],
+      bestJumpMeters: {},
+      bowlingStrikes: 0,
+    });
     set({
       collectedIds: [],
       bestTimes: {},
       unlockedAchievements: [],
+      bestJumpMeters: {},
+      bowlingStrikes: 0,
+      bowlingKnocked: 0,
+      bowlingResetKey: 0,
       achievementsOpen: false,
       raceActive: false,
       raceTheme: null,

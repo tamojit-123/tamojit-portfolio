@@ -23,8 +23,9 @@ export default function NatureWater({ visible }: { visible: boolean }) {
     return Math.max(-1.0, terrainAtLake + 0.35);
   }, []);
 
-  const bridgeClone = useMemo(() => {
+  const { bridgeClone, bridgeMaterials } = useMemo(() => {
     const clone = bridgeScene.clone(true);
+    const materials: THREE.Material[] = [];
     clone.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.castShadow = true;
@@ -33,11 +34,12 @@ export default function NatureWater({ visible }: { visible: boolean }) {
         if (raw) {
           const mat = raw.clone();
           applyNaturalPalette(mat);
+          materials.push(mat);
           obj.material = mat;
         }
       }
     });
-    return clone;
+    return { bridgeClone: clone, bridgeMaterials: materials };
   }, [bridgeScene]);
 
   const riverCurve = useMemo(() => {
@@ -66,8 +68,11 @@ export default function NatureWater({ visible }: { visible: boolean }) {
   useEffect(() => {
     return () => {
       mistGeo.dispose();
+      for (const mat of bridgeMaterials) {
+        mat.dispose();
+      }
     };
-  }, [mistGeo]);
+  }, [mistGeo, bridgeMaterials]);
 
   useFrame((state, delta) => {
     if (!visible) return;

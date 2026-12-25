@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
 import { getDistanceToRoad, getTerrainHeight, WORLD_HALF_SIZE } from '../terrainHeight';
-import { CAMP_CENTER, LAKE_CENTER, WATERFALL_POS } from '../worldObstacles';
+import { BOWLING_CENTER, CAMP_CENTER, LAKE_CENTER, WATERFALL_POS } from '../worldObstacles';
 import { isNearAnyZone } from '../worldZones';
 import InstancedGltfGroup, { type InstanceTransform } from './InstancedGltfGroup';
 import { NATURE_MODEL_PATHS } from './natureGltf';
@@ -26,6 +26,7 @@ function generateFoliage(count: number, seedOffset: number, minScale: number, ma
     if (Math.hypot(x - CAMP_CENTER.x, z - CAMP_CENTER.z) < CAMP_CENTER.radius - 2) continue;
     if (Math.hypot(x - LAKE_CENTER.x, z - LAKE_CENTER.z) < LAKE_CENTER.radius + 1) continue;
     if (Math.hypot(x - WATERFALL_POS.x, z - WATERFALL_POS.z) < WATERFALL_POS.radius + 1) continue;
+    if (Math.hypot(x - BOWLING_CENTER.x, z - BOWLING_CENTER.z) < BOWLING_CENTER.radius) continue;
 
     const y = getTerrainHeight(x, z);
     if (y < -0.6 || y > 6.2) continue;
