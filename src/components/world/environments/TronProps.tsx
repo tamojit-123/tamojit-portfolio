@@ -8,6 +8,7 @@ import { deterministicRange } from '@/lib/deterministic';
 import { getTerrainHeight } from '../terrainHeight';
 import { TRON_TOWERS } from '../worldObstacles';
 import { WORLD_ZONES } from '../worldZones';
+import TronCruiser from '../vehicles/TronCruiser';
 
 const ENERGY_PARTICLE_COUNT = 220;
 const FLYING_CAR_COUNT = 16;
@@ -448,7 +449,7 @@ export default function TronProps({ visible }: { visible: boolean }) {
         </group>
       ))}
 
-      {/* Autonomous futuristic light-cars cruising elevated skyways */}
+      {/* Autonomous sculpted futuristic light-cars cruising elevated skyways */}
       {flyingCars.map((c, i) => (
         <group
           key={`fcar-${i}`}
@@ -456,18 +457,7 @@ export default function TronProps({ visible }: { visible: boolean }) {
             carRefs.current[i] = el;
           }}
         >
-          <mesh>
-            <boxGeometry args={[1.6, 0.65, 4.0]} />
-            <meshStandardMaterial color="#0b152a" metalness={0.95} roughness={0.18} />
-          </mesh>
-          <mesh position={[0, 0.36, -0.2]}>
-            <boxGeometry args={[1.2, 0.25, 2.0]} />
-            <meshBasicMaterial color={c.color} toneMapped={false} />
-          </mesh>
-          <mesh position={[0, 0.05, 5.2]}>
-            <boxGeometry args={[0.14, 0.18, 7.6]} />
-            <meshBasicMaterial color={c.color} transparent opacity={0.75} toneMapped={false} />
-          </mesh>
+          <TronCruiser accent={c.color} scale={1.08} />
         </group>
       ))}
 
@@ -484,29 +474,8 @@ export default function TronProps({ visible }: { visible: boolean }) {
             restitution={0.35}
             userData={{ kind: 'obstacle' }}
           >
-            <CuboidCollider args={[0.95, 0.45, 2.15]} />
-            <mesh>
-              <boxGeometry args={[1.8, 0.65, 4.2]} />
-              <meshStandardMaterial color="#0a1428" metalness={0.92} roughness={0.18} />
-            </mesh>
-            <mesh position={[0, 0.42, -0.15]}>
-              <boxGeometry args={[1.3, 0.28, 2.1]} />
-              <meshBasicMaterial color={c.color} toneMapped={false} />
-            </mesh>
-            {/* Twin neon headlights */}
-            <mesh position={[-0.6, 0.0, -2.15]}>
-              <boxGeometry args={[0.35, 0.14, 0.1]} />
-              <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
-            </mesh>
-            <mesh position={[0.6, 0.0, -2.15]}>
-              <boxGeometry args={[0.35, 0.14, 0.1]} />
-              <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
-            </mesh>
-            {/* Glowing rear ribbon trail */}
-            <mesh position={[0, 0.05, 5.4]}>
-              <boxGeometry args={[0.16, 0.22, 6.8]} />
-              <meshBasicMaterial color={c.color} transparent opacity={0.78} toneMapped={false} />
-            </mesh>
+            <CuboidCollider args={[0.98, 0.55, 2.2]} position={[0, 0.3, 0]} />
+            <TronCruiser accent={c.color} scale={1.0} />
           </RigidBody>
         ))}
 
