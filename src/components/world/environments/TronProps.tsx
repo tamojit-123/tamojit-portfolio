@@ -5,11 +5,13 @@ import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
+import { getTerrainHeight } from '../terrainHeight';
 import { TRON_TOWERS } from '../worldObstacles';
 import { WORLD_ZONES } from '../worldZones';
 
 const ENERGY_PARTICLE_COUNT = 220;
 const FLYING_CAR_COUNT = 16;
+const STREET_CRUISER_COUNT = 6;
 
 interface FlyingCarSpec {
   radius: number;
@@ -20,6 +22,144 @@ interface FlyingCarSpec {
   color: string;
 }
 
+interface EnergyCubeSpec {
+  x: number;
+  z: number;
+  color: string;
+  size: number;
+}
+
+const INTERACTIVE_CUBES: EnergyCubeSpec[] = [
+  { x: -6, z: -12, color: '#00f5ff', size: 1.15 },
+  { x: 6, z: -12, color: '#ff6b1a', size: 1.15 },
+  { x: -3.5, z: -16, color: '#00f5ff', size: 0.95 },
+  { x: 3.5, z: -16, color: '#00f5ff', size: 0.95 },
+  { x: 0, z: -19, color: '#ff6b1a', size: 1.3 },
+  { x: -12, z: 6, color: '#00f5ff', size: 1.05 },
+  { x: 12, z: 6, color: '#ff6b1a', size: 1.05 },
+  { x: -14, z: 10, color: '#ff6b1a', size: 0.9 },
+  { x: 14, z: 10, color: '#00f5ff', size: 0.9 },
+  { x: -8, z: -48, color: '#00f5ff', size: 1.1 },
+  { x: 8, z: -48, color: '#ff6b1a', size: 1.1 },
+  { x: 0, z: 32, color: '#00f5ff', size: 1.2 },
+];
+
+/**
+ * Reusable driveable futuristic flyover overpass with exact matching
+ * Rapier CuboidColliders on both ramps and the upper sky-deck.
+ */
+function NeonFlyover({
+  position,
+  rotationY = 0,
+  deckLength = 22,
+  rampLength = 16,
+  deckHeight = 5.4,
+  width = 7.4,
+  accent = '#00f5ff',
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  deckLength?: number;
+  rampLength?: number;
+  deckHeight?: number;
+  width?: number;
+  accent?: string;
+}) {
+  const slopeAngle = Math.atan2(deckHeight, rampLength);
+  const rampHyp = Math.hypot(rampLength, deckHeight);
+  const halfDeck = deckLength / 2;
+  const halfRamp = rampLength / 2;
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Solid Rapier driveable deck & climb ramps */}
+      <RigidBody type="fixed" colliders={false} friction={1.0} restitution={0.02} userData={{ kind: 'ground' }}>
+        {/* Flat upper sky-deck */}
+        <CuboidCollider args={[width / 2, 0.35, halfDeck]} position={[0, deckHeight - 0.35, 0]} />
+        {/* South climb ramp (-Z side -> +Z deck) */}
+        <CuboidCollider
+          args={[width / 2, 0.35, rampHyp / 2]}
+          position={[0, deckHeight / 2 - 0.35, -(halfDeck + halfRamp)]}
+          rotation={[-slopeAngle, 0, 0]}
+        />
+        {/* North descend ramp (+Z side) */}
+        <CuboidCollider
+          args={[width / 2, 0.35, rampHyp / 2]}
+          position={[0, deckHeight / 2 - 0.35, halfDeck + halfRamp]}
+          rotation={[slopeAngle, 0, 0]}
+        />
+      </RigidBody>
+
+      {/* Visual flat upper sky-deck */}
+      <mesh position={[0, deckHeight - 0.35, 0]}>
+        <boxGeometry args={[width, 0.7, deckLength]} />
+        <meshStandardMaterial color="#081326" metalness={0.85} roughness={0.22} />
+      </mesh>
+      {/* Glowing side rails on deck */}
+      <mesh position={[-(width / 2 - 0.16), deckHeight + 0.28, 0]}>
+        <boxGeometry args={[0.22, 0.6, deckLength]} />
+        <meshBasicMaterial color={accent} toneMapped={false} />
+      </mesh>
+      <mesh position={[width / 2 - 0.16, deckHeight + 0.28, 0]}>
+        <boxGeometry args={[0.22, 0.6, deckLength]} />
+        <meshBasicMaterial color={accent} toneMapped={false} />
+      </mesh>
+
+      {/* Center glowing lane guide strip */}
+      <mesh position={[0, deckHeight + 0.03, 0]}>
+        <boxGeometry args={[0.22, 0.04, deckLength - 1]} />
+        <meshBasicMaterial color={accent} toneMapped={false} />
+      </mesh>
+
+      {/* Visual south climb ramp */}
+      <group position={[0, deckHeight / 2 - 0.35, -(halfDeck + halfRamp)]} rotation={[-slopeAngle, 0, 0]}>
+        <mesh>
+          <boxGeometry args={[width, 0.7, rampHyp]} />
+          <meshStandardMaterial color="#0a1730" metalness={0.85} roughness={0.24} />
+        </mesh>
+        <mesh position={[-(width / 2 - 0.16), 0.55, 0]}>
+          <boxGeometry args={[0.2, 0.45, rampHyp]} />
+          <meshBasicMaterial color={accent} toneMapped={false} />
+        </mesh>
+        <mesh position={[width / 2 - 0.16, 0.55, 0]}>
+          <boxGeometry args={[0.2, 0.45, rampHyp]} />
+          <meshBasicMaterial color={accent} toneMapped={false} />
+        </mesh>
+      </group>
+
+      {/* Visual north descend ramp */}
+      <group position={[0, deckHeight / 2 - 0.35, halfDeck + halfRamp]} rotation={[slopeAngle, 0, 0]}>
+        <mesh>
+          <boxGeometry args={[width, 0.7, rampHyp]} />
+          <meshStandardMaterial color="#0a1730" metalness={0.85} roughness={0.24} />
+        </mesh>
+        <mesh position={[-(width / 2 - 0.16), 0.55, 0]}>
+          <boxGeometry args={[0.2, 0.45, rampHyp]} />
+          <meshBasicMaterial color={accent} toneMapped={false} />
+        </mesh>
+        <mesh position={[width / 2 - 0.16, 0.55, 0]}>
+          <boxGeometry args={[0.2, 0.45, rampHyp]} />
+          <meshBasicMaterial color={accent} toneMapped={false} />
+        </mesh>
+      </group>
+
+      {/* Support pillars underneath the deck */}
+      {[-halfDeck + 2, 0, halfDeck - 2].map((pz, i) => (
+        <group key={`pil-${i}`} position={[0, deckHeight / 2 - 0.5, pz]}>
+          <mesh position={[-(width / 2 - 0.6), 0, 0]}>
+            <boxGeometry args={[0.55, deckHeight, 0.55]} />
+            <meshStandardMaterial color="#0d1d3b" metalness={0.9} roughness={0.25} />
+          </mesh>
+          <mesh position={[width / 2 - 0.6, 0, 0]}>
+            <boxGeometry args={[0.55, deckHeight, 0.55]} />
+            <meshStandardMaterial color="#0d1d3b" metalness={0.9} roughness={0.25} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export default function TronProps({ visible }: { visible: boolean }) {
   const towerRef = useRef<THREE.InstancedMesh>(null);
   const capRef = useRef<THREE.InstancedMesh>(null);
@@ -27,6 +167,7 @@ export default function TronProps({ visible }: { visible: boolean }) {
   const spireRef = useRef<THREE.InstancedMesh>(null);
   const particlesRef = useRef<THREE.Points>(null);
   const carRefs = useRef<Array<THREE.Group | null>>([]);
+  const cruiserRefs = useRef<Array<THREE.Group | null>>([]);
   const ringRef = useRef<THREE.Mesh>(null);
 
   const flyingCars = useMemo<FlyingCarSpec[]>(() => {
@@ -37,6 +178,17 @@ export default function TronProps({ visible }: { visible: boolean }) {
       phase: (i / FLYING_CAR_COUNT) * Math.PI * 2,
       dir: i % 2 === 0 ? 1 : -1,
       color: i % 3 === 0 ? '#ff6b1a' : '#00f5ff',
+    }));
+  }, []);
+
+  const streetCruisers = useMemo<FlyingCarSpec[]>(() => {
+    return Array.from({ length: STREET_CRUISER_COUNT }, (_, i) => ({
+      radius: i % 2 === 0 ? 22 : 36,
+      height: 1.0,
+      speed: deterministicRange(i * 7 + 50, 0.28, 0.44),
+      phase: (i / STREET_CRUISER_COUNT) * Math.PI * 2,
+      dir: i % 2 === 0 ? 1 : -1,
+      color: i % 2 === 0 ? '#00f5ff' : '#ff6b1a',
     }));
   }, []);
 
@@ -58,33 +210,29 @@ export default function TronProps({ visible }: { visible: boolean }) {
     const colorOrange = new THREE.Color('#ff6b1a');
 
     TRON_TOWERS.forEach((t, i) => {
-      const h = t.h * 1.45; // Taller high-rise skyscraper silhouettes
+      const h = t.h * 1.45;
       const w = t.w * 1.3;
       const d = t.d * 1.3;
       const accent = i % 3 === 0 ? colorOrange : colorCyan;
 
-      // Main obsidian skyscraper body
       dummy.position.set(t.x, t.y + h / 2, t.z);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(w, h, d);
       dummy.updateMatrix();
       towerRef.current?.setMatrixAt(i, dummy.matrix);
 
-      // Glowing rooftop neon crown
       dummy.position.set(t.x, t.y + h + 0.18, t.z);
       dummy.scale.set(w * 1.05, 0.36, d * 1.05);
       dummy.updateMatrix();
       capRef.current?.setMatrixAt(i, dummy.matrix);
       capRef.current?.setColorAt(i, accent);
 
-      // Mid-tower glowing horizontal window band
       dummy.position.set(t.x, t.y + h * 0.62, t.z);
       dummy.scale.set(w * 1.04, 0.28, d * 1.04);
       dummy.updateMatrix();
       midBandRef.current?.setMatrixAt(i, dummy.matrix);
       midBandRef.current?.setColorAt(i, accent);
 
-      // Rooftop antenna spire on taller towers
       const spireH = i % 2 === 0 ? 7.5 : 0.01;
       dummy.position.set(t.x, t.y + h + spireH / 2, t.z);
       dummy.scale.set(0.24, spireH, 0.24);
@@ -124,7 +272,7 @@ export default function TronProps({ visible }: { visible: boolean }) {
       ringRef.current.rotation.z = t * 0.08;
     }
 
-    // Autonomous futuristic light-cars cruising elevated highways
+    // Autonomous futuristic light-cars cruising elevated skyways
     for (let i = 0; i < flyingCars.length; i++) {
       const grp = carRefs.current[i];
       if (!grp) continue;
@@ -133,6 +281,19 @@ export default function TronProps({ visible }: { visible: boolean }) {
       const x = Math.cos(ang) * c.radius;
       const z = Math.sin(ang) * c.radius;
       grp.position.set(x, c.height, z);
+      grp.rotation.y = -ang + (c.dir > 0 ? 0 : Math.PI);
+    }
+
+    // Street-level futuristic hover cruisers hugging terrain around central plaza
+    for (let i = 0; i < streetCruisers.length; i++) {
+      const grp = cruiserRefs.current[i];
+      if (!grp) continue;
+      const c = streetCruisers[i];
+      const ang = t * c.speed * c.dir + c.phase;
+      const x = Math.cos(ang) * c.radius;
+      const z = Math.sin(ang) * c.radius;
+      const gy = getTerrainHeight(x, z);
+      grp.position.set(x, gy + 0.65, z);
       grp.rotation.y = -ang + (c.dir > 0 ? 0 : Math.PI);
     }
   });
@@ -170,6 +331,63 @@ export default function TronProps({ visible }: { visible: boolean }) {
           })}
         </RigidBody>
       )}
+
+      {/* === Driveable Futuristic Bridges & Flyovers (Climb & Cruise!) === */}
+      {visible && (
+        <>
+          {/* Central East-West Neon Skybridge heading toward Experience & Education */}
+          <NeonFlyover
+            position={[0, getTerrainHeight(0, -34) - 0.1, -34]}
+            rotationY={Math.PI / 2}
+            deckLength={24}
+            rampLength={16}
+            deckHeight={5.6}
+            width={7.6}
+            accent="#00f5ff"
+          />
+          {/* North-South Elevated Flyover heading toward Projects */}
+          <NeonFlyover
+            position={[24, getTerrainHeight(24, 14) - 0.1, 14]}
+            rotationY={0}
+            deckLength={22}
+            rampLength={15}
+            deckHeight={5.2}
+            width={7.2}
+            accent="#ff6b1a"
+          />
+        </>
+      )}
+
+      {/* === Interactive Knockable Futuristic Energy Cubes (Dynamic Physics!) === */}
+      {visible &&
+        INTERACTIVE_CUBES.map((cube, i) => {
+          const cy = getTerrainHeight(cube.x, cube.z) + cube.size * 0.6 + 0.15;
+          return (
+            <RigidBody
+              key={`ecube-${i}`}
+              position={[cube.x, cy, cube.z]}
+              colliders="cuboid"
+              mass={0.45}
+              restitution={0.55}
+              friction={0.4}
+              linearDamping={0.45}
+              angularDamping={0.35}
+              userData={{ kind: 'obstacle' }}
+            >
+              <mesh castShadow>
+                <boxGeometry args={[cube.size, cube.size, cube.size]} />
+                <meshStandardMaterial
+                  color="#0a162e"
+                  emissive={cube.color}
+                  emissiveIntensity={1.6}
+                  metalness={0.85}
+                  roughness={0.18}
+                  toneMapped={false}
+                />
+              </mesh>
+            </RigidBody>
+          );
+        })}
 
       {/* Instanced high-rise cyberpunk skyscrapers */}
       <instancedMesh ref={towerRef} args={[undefined, undefined, TRON_TOWERS.length]}>
@@ -214,20 +432,50 @@ export default function TronProps({ visible }: { visible: boolean }) {
             carRefs.current[i] = el;
           }}
         >
-          {/* Sleek wedge chassis */}
           <mesh>
             <boxGeometry args={[1.6, 0.65, 4.0]} />
             <meshStandardMaterial color="#0b152a" metalness={0.95} roughness={0.18} />
           </mesh>
-          {/* Glowing canopy strip */}
           <mesh position={[0, 0.36, -0.2]}>
             <boxGeometry args={[1.2, 0.25, 2.0]} />
             <meshBasicMaterial color={c.color} toneMapped={false} />
           </mesh>
-          {/* Trailing neon light-ribbon */}
           <mesh position={[0, 0.05, 5.2]}>
             <boxGeometry args={[0.14, 0.18, 7.6]} />
             <meshBasicMaterial color={c.color} transparent opacity={0.75} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Street-level autonomous hover cruisers patrolling the grid */}
+      {streetCruisers.map((c, i) => (
+        <group
+          key={`scruiser-${i}`}
+          ref={(el) => {
+            cruiserRefs.current[i] = el;
+          }}
+        >
+          <mesh>
+            <boxGeometry args={[1.8, 0.65, 4.2]} />
+            <meshStandardMaterial color="#0a1428" metalness={0.92} roughness={0.18} />
+          </mesh>
+          <mesh position={[0, 0.42, -0.15]}>
+            <boxGeometry args={[1.3, 0.28, 2.1]} />
+            <meshBasicMaterial color={c.color} toneMapped={false} />
+          </mesh>
+          {/* Twin neon headlights */}
+          <mesh position={[-0.6, 0.0, -2.15]}>
+            <boxGeometry args={[0.35, 0.14, 0.1]} />
+            <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
+          </mesh>
+          <mesh position={[0.6, 0.0, -2.15]}>
+            <boxGeometry args={[0.35, 0.14, 0.1]} />
+            <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
+          </mesh>
+          {/* Glowing rear ribbon trail */}
+          <mesh position={[0, 0.05, 5.4]}>
+            <boxGeometry args={[0.16, 0.22, 6.8]} />
+            <meshBasicMaterial color={c.color} transparent opacity={0.78} toneMapped={false} />
           </mesh>
         </group>
       ))}
