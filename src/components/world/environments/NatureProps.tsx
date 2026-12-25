@@ -2,13 +2,12 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { BallCollider, CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
-import { WORLD_HALF_SIZE } from '../Terrain';
-import { WORLD_ZONES, isNearAnyZone } from '../worldZones';
+import { NATURE_ROCKS, NATURE_TREES } from '../worldObstacles';
+import { WORLD_ZONES } from '../worldZones';
 
-const TREE_COUNT = 78;
-const ROCK_COUNT = 34;
 const FIREFLY_COUNT = 120;
 
 export default function NatureProps({ visible }: { visible: boolean }) {
@@ -17,44 +16,6 @@ export default function NatureProps({ visible }: { visible: boolean }) {
   const foliageHighRef = useRef<THREE.InstancedMesh>(null);
   const rockRef = useRef<THREE.InstancedMesh>(null);
   const firefliesRef = useRef<THREE.Points>(null);
-
-  const treeData = useMemo(() => {
-    const items: Array<{ x: number; z: number; scale: number; rotY: number }> = [];
-    let seed = 10;
-    while (items.length < TREE_COUNT && seed < 1200) {
-      seed += 1;
-      const x = deterministicRange(seed * 3 + 1, -WORLD_HALF_SIZE + 4, WORLD_HALF_SIZE - 4);
-      const z = deterministicRange(seed * 3 + 2, -WORLD_HALF_SIZE + 4, WORLD_HALF_SIZE - 4);
-      if (isNearAnyZone(x, z, 5.5)) continue;
-      items.push({
-        x,
-        z,
-        scale: deterministicRange(seed * 3 + 3, 0.85, 1.8),
-        rotY: deterministicRange(seed * 3 + 4, 0, Math.PI * 2),
-      });
-    }
-    return items;
-  }, []);
-
-  const rockData = useMemo(() => {
-    const items: Array<{ x: number; z: number; sx: number; sy: number; sz: number; rotY: number }> = [];
-    let seed = 500;
-    while (items.length < ROCK_COUNT && seed < 1400) {
-      seed += 1;
-      const x = deterministicRange(seed * 5 + 1, -WORLD_HALF_SIZE + 5, WORLD_HALF_SIZE - 5);
-      const z = deterministicRange(seed * 5 + 2, -WORLD_HALF_SIZE + 5, WORLD_HALF_SIZE - 5);
-      if (isNearAnyZone(x, z, 4.5)) continue;
-      items.push({
-        x,
-        z,
-        sx: deterministicRange(seed * 5 + 3, 0.7, 1.6),
-        sy: deterministicRange(seed * 5 + 4, 0.4, 1.0),
-        sz: deterministicRange(seed * 5 + 5, 0.7, 1.5),
-        rotY: deterministicRange(seed * 5 + 6, 0, Math.PI * 2),
-      });
-    }
-    return items;
-  }, []);
 
   const fireflyGeo = useMemo(() => {
     const positions = new Float32Array(FIREFLY_COUNT * 3);
@@ -71,7 +32,7 @@ export default function NatureProps({ visible }: { visible: boolean }) {
   useEffect(() => {
     const dummy = new THREE.Object3D();
 
-    treeData.forEach((t, i) => {
+    NATURE_TREES.forEach((t, i) => {
       dummy.position.set(t.x, 1.1 * t.scale, t.z);
       dummy.rotation.set(0, t.rotY, 0);
       dummy.scale.set(t.scale, t.scale, t.scale);
@@ -92,7 +53,7 @@ export default function NatureProps({ visible }: { visible: boolean }) {
     if (foliageLowRef.current) foliageLowRef.current.instanceMatrix.needsUpdate = true;
     if (foliageHighRef.current) foliageHighRef.current.instanceMatrix.needsUpdate = true;
 
-    rockData.forEach((r, i) => {
+    NATURE_ROCKS.forEach((r, i) => {
       dummy.position.set(r.x, r.sy * 0.35, r.z);
       dummy.rotation.set(0, r.rotY, 0);
       dummy.scale.set(r.sx, r.sy, r.sz);
@@ -105,7 +66,7 @@ export default function NatureProps({ visible }: { visible: boolean }) {
     return () => {
       fireflyGeo.dispose();
     };
-  }, [treeData, rockData, fireflyGeo]);
+  }, [fireflyGeo]);
 
   useFrame((state) => {
     if (!visible || !firefliesRef.current) return;
@@ -115,22 +76,56 @@ export default function NatureProps({ visible }: { visible: boolean }) {
 
   return (
     <group visible={visible}>
+      {/* Solid Rapier colliders active only in Nature theme */}
+      {visible && (
+        <RigidBody type="fixed" colliders={false} restitution={0.25} userData={{ kind: 'obstacle' }}>
+          {NATURE_TREES.map((t, i) => (
+            <CylinderCollider
+              key={`tree-${i}`}
+              args={[1.2 * t.scale, 0.36 * t.scale]}
+              position={[t.x, 1.2 * t.scale, t.z]}
+            />
+          ))}
+          {NATURE_ROCKS.map((r, i) => (
+            <BallCollider
+              key={`rock-${i}`}
+              args={[0.72 * Math.max(r.sx, r.sz)]}
+              position={[r.x, r.sy * 0.35, r.z]}
+            />
+          ))}
+          {WORLD_ZONES.map((zone) => {
+            const [x, z] = zone.position;
+            const angle = Math.atan2(-x, -z);
+            const offsetX = x - Math.sin(angle) * 3.8;
+            const offsetZ = z - Math.cos(angle) * 3.8;
+            return (
+              <CuboidCollider
+                key={`pavilion-${zone.id}`}
+                args={[2.1, 1.5, 1.4]}
+                position={[offsetX, 1.5, offsetZ]}
+                rotation={[0, angle, 0]}
+              />
+            );
+          })}
+        </RigidBody>
+      )}
+
       {/* Instanced low-poly pine trees */}
-      <instancedMesh ref={trunkRef} args={[undefined, undefined, treeData.length]} castShadow>
+      <instancedMesh ref={trunkRef} args={[undefined, undefined, NATURE_TREES.length]} castShadow>
         <cylinderGeometry args={[0.24, 0.34, 2.2, 6]} />
         <meshStandardMaterial color="#5c4033" roughness={0.95} />
       </instancedMesh>
-      <instancedMesh ref={foliageLowRef} args={[undefined, undefined, treeData.length]} castShadow receiveShadow>
+      <instancedMesh ref={foliageLowRef} args={[undefined, undefined, NATURE_TREES.length]} castShadow receiveShadow>
         <coneGeometry args={[1.55, 2.6, 6]} />
         <meshStandardMaterial color="#215e3b" roughness={0.9} />
       </instancedMesh>
-      <instancedMesh ref={foliageHighRef} args={[undefined, undefined, treeData.length]} castShadow>
+      <instancedMesh ref={foliageHighRef} args={[undefined, undefined, NATURE_TREES.length]} castShadow>
         <coneGeometry args={[1.45, 2.5, 6]} />
         <meshStandardMaterial color="#2f7a4d" roughness={0.85} />
       </instancedMesh>
 
       {/* Instanced boulders */}
-      <instancedMesh ref={rockRef} args={[undefined, undefined, rockData.length]} castShadow receiveShadow>
+      <instancedMesh ref={rockRef} args={[undefined, undefined, NATURE_ROCKS.length]} castShadow receiveShadow>
         <dodecahedronGeometry args={[0.85, 0]} />
         <meshStandardMaterial color="#6c756b" roughness={0.95} metalness={0.05} />
       </instancedMesh>

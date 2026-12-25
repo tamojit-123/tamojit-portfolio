@@ -2,11 +2,14 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { FaArrowLeft } from 'react-icons/fa';
+import { FaArrowLeft, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import ThemeToggle from '@/components/theme/ThemeToggle';
 import { useWorldStore } from '@/stores/useWorldStore';
 import type { PlayerReadout } from './PlayerController';
 import PortfolioPanel from './PortfolioPanel';
+import AudioManager from './AudioManager';
+import TouchControls from './TouchControls';
+import MiniRadar from './MiniRadar';
 import { WORLD_ZONES } from './worldZones';
 
 interface WorldHUDProps {
@@ -17,8 +20,10 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
   const activeZone = useWorldStore((state) => state.activeZone);
   const openPanel = useWorldStore((state) => state.openPanel);
   const visitedZones = useWorldStore((state) => state.visitedZones);
+  const soundEnabled = useWorldStore((state) => state.soundEnabled);
   const setOpenPanel = useWorldStore((state) => state.setOpenPanel);
   const markZoneVisited = useWorldStore((state) => state.markZoneVisited);
+  const toggleSound = useWorldStore((state) => state.toggleSound);
 
   const activeZoneInfo = activeZone
     ? WORLD_ZONES.find((z) => z.id === activeZone) ?? null
@@ -26,26 +31,35 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const key = event.key.toLowerCase();
-      if ((key === 'e' || key === 'enter') && activeZone && !openPanel) {
-        const target = event.target;
-        if (
-          target instanceof HTMLElement &&
-          (target.tagName === 'BUTTON' ||
-            target.tagName === 'A' ||
-            target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA')
-        ) {
-          return;
-        }
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      const target = event.target;
+      const isTextInput =
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTextInput) return;
+
+      const isE = event.key.toLowerCase() === 'e' || event.code === 'KeyE';
+      const isEnter = event.key === 'Enter';
+      const isInteractiveEl =
+        target instanceof HTMLElement &&
+        (target.tagName === 'BUTTON' || target.tagName === 'A');
+
+      // Always allow E outside text inputs (even when a HUD button is focused)
+      if (!isE && !(isEnter && !isInteractiveEl)) return;
+
+      const store = useWorldStore.getState();
+      if (store.activeZone && !store.openPanel) {
         event.preventDefault();
-        setOpenPanel(activeZone);
+        store.markZoneVisited(store.activeZone);
+        store.setOpenPanel(store.activeZone);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeZone, openPanel, setOpenPanel]);
+  }, []);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
@@ -96,9 +110,46 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
           <span className="hidden rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg sm:inline-flex">
             {visitedZones.length}/{WORLD_ZONES.length}
           </span>
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-label={soundEnabled ? 'Mute ambience' : 'Enable ambience'}
+            aria-pressed={soundEnabled}
+            title={soundEnabled ? 'Mute ambience' : 'Enable ambience'}
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--text-primary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)]"
+          >
+            {soundEnabled ? <FaVolumeUp aria-hidden="true" /> : <FaVolumeMute aria-hidden="true" />}
+          </button>
           <ThemeToggle />
         </div>
       </div>
+
+      {/* Compact mobile zone pills */}
+      <nav
+        aria-label="Mobile portfolio zones"
+        className="pointer-events-auto mt-2 flex gap-1.5 overflow-x-auto pb-1 md:hidden"
+      >
+        {WORLD_ZONES.map((zone) => {
+          const isOpen = openPanel === zone.id;
+          return (
+            <button
+              key={zone.id}
+              type="button"
+              onClick={() => {
+                markZoneVisited(zone.id);
+                setOpenPanel(isOpen ? null : zone.id);
+              }}
+              className={`shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium backdrop-blur-lg ${
+                isOpen
+                  ? 'border-[var(--accent-cyan)] bg-[var(--accent-cyan)] text-[#050710]'
+                  : 'border-[var(--line)] bg-[var(--surface)] text-[var(--text-secondary)]'
+              }`}
+            >
+              {zone.shortLabel}
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Proximity interaction prompt */}
       {activeZoneInfo && !openPanel && (
@@ -116,30 +167,40 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
       {/* Slide-over portfolio panel (stays open across theme switches) */}
       <PortfolioPanel />
 
-      {/* Bottom bar */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="panel-soft px-4 py-3 text-xs text-[var(--text-secondary)]">
-          <p className="font-semibold uppercase tracking-[0.16em] text-[var(--text-primary)]">
-            Controls
-          </p>
-          <p className="mt-1">
-            <span className="font-mono text-[var(--accent-cyan)]">WASD / Arrows</span> Drive ·{' '}
-            <span className="font-mono text-[var(--accent-cyan)]">E</span> Open Zone ·{' '}
-            <span className="font-mono text-[var(--accent-cyan)]">T</span> Switch Theme
-          </p>
-        </div>
+      {/* Ambient procedural audio */}
+      <AudioManager />
 
-        <div
-          className="panel-soft px-4 py-3 font-mono text-xs text-[var(--text-secondary)]"
-          aria-live="off"
-        >
-          <span>X {readout.x.toFixed(1)}</span>
-          <span className="mx-2 text-[var(--text-muted)]">|</span>
-          <span>Z {readout.z.toFixed(1)}</span>
-          <span className="mx-2 text-[var(--text-muted)]">|</span>
-          <span>{Math.round(readout.headingDeg)}°</span>
-          <span className="mx-2 text-[var(--text-muted)]">|</span>
-          <span>{readout.speed.toFixed(1)} m/s</span>
+      {/* Bottom bar */}
+      <div className="flex flex-col gap-3">
+        <TouchControls />
+
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="panel-soft hidden px-4 py-3 text-xs text-[var(--text-secondary)] lg:block">
+            <p className="font-semibold uppercase tracking-[0.16em] text-[var(--text-primary)]">
+              Controls
+            </p>
+            <p className="mt-1">
+              <span className="font-mono text-[var(--accent-cyan)]">WASD / Arrows</span> Drive ·{' '}
+              <span className="font-mono text-[var(--accent-cyan)]">E</span> Open Zone ·{' '}
+              <span className="font-mono text-[var(--accent-cyan)]">T</span> Switch Theme
+            </p>
+          </div>
+
+          <div className="flex items-end gap-3">
+            <div
+              className="panel-soft px-4 py-3 font-mono text-xs text-[var(--text-secondary)]"
+              aria-live="off"
+            >
+              <span>X {readout.x.toFixed(1)}</span>
+              <span className="mx-2 text-[var(--text-muted)]">|</span>
+              <span>Z {readout.z.toFixed(1)}</span>
+              <span className="mx-2 text-[var(--text-muted)]">|</span>
+              <span>{Math.round(readout.headingDeg)}°</span>
+              <span className="mx-2 text-[var(--text-muted)]">|</span>
+              <span>{readout.speed.toFixed(1)} m/s</span>
+            </div>
+            <MiniRadar readout={readout} />
+          </div>
         </div>
       </div>
     </div>

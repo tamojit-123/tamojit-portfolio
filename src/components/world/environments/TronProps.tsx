@@ -2,37 +2,18 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
-import { WORLD_HALF_SIZE } from '../Terrain';
-import { WORLD_ZONES, isNearAnyZone } from '../worldZones';
+import { TRON_TOWERS } from '../worldObstacles';
+import { WORLD_ZONES } from '../worldZones';
 
-const TOWER_COUNT = 52;
 const ENERGY_PARTICLE_COUNT = 160;
 
 export default function TronProps({ visible }: { visible: boolean }) {
   const towerRef = useRef<THREE.InstancedMesh>(null);
   const capRef = useRef<THREE.InstancedMesh>(null);
   const particlesRef = useRef<THREE.Points>(null);
-
-  const towerData = useMemo(() => {
-    const items: Array<{ x: number; z: number; h: number; w: number; d: number }> = [];
-    let seed = 900;
-    while (items.length < TOWER_COUNT && seed < 1800) {
-      seed += 1;
-      const x = deterministicRange(seed * 4 + 1, -WORLD_HALF_SIZE + 4, WORLD_HALF_SIZE - 4);
-      const z = deterministicRange(seed * 4 + 2, -WORLD_HALF_SIZE + 4, WORLD_HALF_SIZE - 4);
-      if (isNearAnyZone(x, z, 6.0)) continue;
-      items.push({
-        x,
-        z,
-        h: deterministicRange(seed * 4 + 3, 5, 20),
-        w: deterministicRange(seed * 4 + 4, 1.4, 2.8),
-        d: deterministicRange(seed * 4 + 5, 1.4, 2.8),
-      });
-    }
-    return items;
-  }, []);
 
   const particleGeo = useMemo(() => {
     const positions = new Float32Array(ENERGY_PARTICLE_COUNT * 3);
@@ -49,7 +30,7 @@ export default function TronProps({ visible }: { visible: boolean }) {
   useEffect(() => {
     const dummy = new THREE.Object3D();
 
-    towerData.forEach((t, i) => {
+    TRON_TOWERS.forEach((t, i) => {
       dummy.position.set(t.x, t.h / 2, t.z);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(t.w, t.h, t.d);
@@ -68,7 +49,7 @@ export default function TronProps({ visible }: { visible: boolean }) {
     return () => {
       particleGeo.dispose();
     };
-  }, [towerData, particleGeo]);
+  }, [particleGeo]);
 
   useFrame((state) => {
     if (!visible || !particlesRef.current) return;
@@ -78,12 +59,39 @@ export default function TronProps({ visible }: { visible: boolean }) {
 
   return (
     <group visible={visible}>
+      {/* Solid Rapier colliders active only in Tron theme */}
+      {visible && (
+        <RigidBody type="fixed" colliders={false} restitution={0.28} userData={{ kind: 'obstacle' }}>
+          {TRON_TOWERS.map((t, i) => (
+            <CuboidCollider
+              key={`tower-${i}`}
+              args={[t.w / 2, t.h / 2, t.d / 2]}
+              position={[t.x, t.h / 2, t.z]}
+            />
+          ))}
+          {WORLD_ZONES.map((zone) => {
+            const [x, z] = zone.position;
+            const angle = Math.atan2(-x, -z);
+            const offsetX = x - Math.sin(angle) * 3.8;
+            const offsetZ = z - Math.cos(angle) * 3.8;
+            return (
+              <CuboidCollider
+                key={`portal-${zone.id}`}
+                args={[2.3, 1.8, 0.45]}
+                position={[offsetX, 1.8, offsetZ]}
+                rotation={[0, angle, 0]}
+              />
+            );
+          })}
+        </RigidBody>
+      )}
+
       {/* Instanced neon monolith towers */}
-      <instancedMesh ref={towerRef} args={[undefined, undefined, towerData.length]}>
+      <instancedMesh ref={towerRef} args={[undefined, undefined, TRON_TOWERS.length]}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#070d1d" roughness={0.25} metalness={0.85} />
       </instancedMesh>
-      <instancedMesh ref={capRef} args={[undefined, undefined, towerData.length]}>
+      <instancedMesh ref={capRef} args={[undefined, undefined, TRON_TOWERS.length]}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial
           color="#00f5ff"
