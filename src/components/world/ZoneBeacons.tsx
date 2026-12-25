@@ -45,6 +45,9 @@ export default function ZoneBeacons({ playerPosRef }: ZoneBeaconsProps) {
       store.setActiveZone(nearest);
       if (nearest) {
         store.markZoneVisited(nearest);
+        if (!store.introActive) {
+          store.setOpenPanel(nearest);
+        }
       }
     }
 
