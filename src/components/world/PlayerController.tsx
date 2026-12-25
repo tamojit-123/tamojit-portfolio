@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { getTerrainHeight } from './terrainHeight';
+import { worldLiveState } from './worldLiveState';
 import Rover from './vehicles/Rover';
 import HoverBike from './vehicles/HoverBike';
 
@@ -217,6 +218,7 @@ export default function PlayerController({
       if (wantJump && grounded && now - lastJumpAtRef.current > 0.35) {
         lastJumpAtRef.current = now;
         nextYVel = JUMP_IMPULSE;
+        worldLiveState.jumpCounter += 1;
       }
 
       body.setLinvel(
@@ -273,11 +275,14 @@ export default function PlayerController({
       tiltGroupRef.current.rotation.z += (targetRoll - tiltGroupRef.current.rotation.z) * blend;
     }
 
-    // Use ACTUAL Rapier linear velocity for HUD, wheels, trails & camera FOV
+    // Use ACTUAL Rapier linear velocity for HUD, wheels, trails, camera FOV & audio
     const postVel = body.linvel();
     const actualSpeed = Math.hypot(postVel.x, postVel.z);
     actualSpeedRef.current = actualSpeed * (speedRef.current < 0 ? -1 : 1);
     playerSpeedRef.current = actualSpeed;
+    worldLiveState.speed = actualSpeed;
+    worldLiveState.boosting = keysRef.current.has('shift') || worldStore.mobileInput.boost;
+    worldLiveState.grounded = grounded;
 
     // Throttled readout update (~5 Hz) to avoid React re-renders per frame
     if (onReadout && state.clock.elapsedTime - lastReadoutAtRef.current > 0.2) {
