@@ -50,6 +50,8 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
   const bestTime = useGameStore((state) => state.bestTimeMs);
   const bestJump = useGameStore((state) => state.bestJumpMeters);
   const bowlingKnocked = useGameStore((state) => state.bowlingKnocked);
+  const bowlingScore = useGameStore((state) => state.bowlingScore);
+  const bowlingBestScore = useGameStore((state) => state.bowlingBestScore);
   const resetBowlingPins = useGameStore((state) => state.resetBowlingPins);
   const unlockedCount = useGameStore((state) => state.unlockedAchievements.length);
   const setAchievementsOpen = useGameStore((state) => state.setAchievementsOpen);
@@ -145,13 +147,13 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
           <button
             type="button"
             onClick={resetBowlingPins}
-            aria-label={`Bowling pins down: ${bowlingKnocked} of ${TOTAL_BOWLING_PINS}. Click to reset pins.`}
-            title="Reset west-lane bowling pins"
+            aria-label={`Bowling: ${bowlingKnocked} of ${TOTAL_BOWLING_PINS} pins down, score ${bowlingScore}, best ${bowlingBestScore}. Click to reset ball and pins.`}
+            title={`West-lane Bowling · Best: ${bowlingBestScore} (click to reset ball & pins)`}
             className="hidden h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text-primary)] lg:inline-flex"
           >
             <FaBowlingBall aria-hidden="true" className="text-[var(--accent-cyan)]" />
-            <span>{bowlingKnocked}/{TOTAL_BOWLING_PINS}</span>
-            {bowlingKnocked > 0 && <FaRedo aria-hidden="true" className="text-[10px]" />}
+            <span>{bowlingKnocked}/{TOTAL_BOWLING_PINS} · {bowlingScore}pt</span>
+            {(bowlingKnocked > 0 || bowlingScore > 0) && <FaRedo aria-hidden="true" className="text-[10px]" />}
           </button>
           {bestJump !== null && bestJump > 0 && (
             <span

@@ -26,6 +26,7 @@ interface PersistedProgress {
   unlockedAchievements: string[];
   bestJumpMeters: number | null;
   bowlingStrikes: number;
+  bowlingBestScore: number;
 }
 
 export interface GameToastMessage {
@@ -40,6 +41,8 @@ interface GameState {
   unlockedAchievements: string[];
   bestJumpMeters: number | null;
   bowlingStrikes: number;
+  bowlingScore: number;
+  bowlingBestScore: number;
   bowlingKnocked: number;
   bowlingResetKey: number;
   achievementsOpen: boolean;
@@ -73,6 +76,7 @@ const EMPTY_PROGRESS: PersistedProgress = {
   unlockedAchievements: [],
   bestJumpMeters: null,
   bowlingStrikes: 0,
+  bowlingBestScore: 0,
 };
 
 function readPersisted(): PersistedProgress {
@@ -91,6 +95,10 @@ function readPersisted(): PersistedProgress {
       bowlingStrikes:
         typeof parsed.bowlingStrikes === 'number' && Number.isFinite(parsed.bowlingStrikes)
           ? parsed.bowlingStrikes
+          : 0,
+      bowlingBestScore:
+        typeof parsed.bowlingBestScore === 'number' && Number.isFinite(parsed.bowlingBestScore)
+          ? parsed.bowlingBestScore
           : 0,
     };
   } catch {
@@ -114,11 +122,13 @@ function snapshotPersisted(state: GameState): PersistedProgress {
     unlockedAchievements: state.unlockedAchievements,
     bestJumpMeters: state.bestJumpMeters,
     bowlingStrikes: state.bowlingStrikes,
+    bowlingBestScore: state.bowlingBestScore,
   };
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
   ...EMPTY_PROGRESS,
+  bowlingScore: 0,
   bowlingKnocked: 0,
   bowlingResetKey: 0,
   achievementsOpen: false,
@@ -135,6 +145,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       unlockedAchievements: saved.unlockedAchievements,
       bestJumpMeters: saved.bestJumpMeters,
       bowlingStrikes: saved.bowlingStrikes,
+      bowlingBestScore: saved.bowlingBestScore,
     });
   },
 
@@ -205,31 +216,58 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     if (clamped === state.bowlingKnocked) return;
     const isNewStrike = clamped === TOTAL_BOWLING_PINS && state.bowlingKnocked < TOTAL_BOWLING_PINS;
+    const deltaPins = Math.max(0, clamped - state.bowlingKnocked);
+    const nextScore = state.bowlingScore + deltaPins * 10 + (isNewStrike ? 50 : 0);
+    const isNewBestScore = nextScore > state.bowlingBestScore;
+    const nextBestScore = isNewBestScore ? nextScore : state.bowlingBestScore;
+
     if (isNewStrike) {
       const nextStrikes = state.bowlingStrikes + 1;
-      writePersisted({ ...snapshotPersisted(state), bowlingStrikes: nextStrikes });
+      writePersisted({
+        ...snapshotPersisted(state),
+        bowlingStrikes: nextStrikes,
+        bowlingBestScore: nextBestScore,
+      });
       set({
         bowlingKnocked: clamped,
         bowlingStrikes: nextStrikes,
+        bowlingScore: nextScore,
+        bowlingBestScore: nextBestScore,
         toast: {
           id: (state.toast?.id ?? 0) + 1,
-          title: 'STRIKE! 10/10 Pins Down',
-          subtitle: `Total strikes: ${nextStrikes} — click Reset Pins to play again`,
+          title: `STRIKE! +50 Bonus · Score ${nextScore}`,
+          subtitle: `Strikes: ${nextStrikes} · Best: ${nextBestScore} — Reset to bowl again`,
         },
       });
     } else {
-      set({ bowlingKnocked: clamped });
+      if (isNewBestScore) {
+        writePersisted({ ...snapshotPersisted(state), bowlingBestScore: nextBestScore });
+      }
+      set({
+        bowlingKnocked: clamped,
+        bowlingScore: nextScore,
+        bowlingBestScore: nextBestScore,
+        toast:
+          deltaPins > 0
+            ? {
+                id: (state.toast?.id ?? 0) + 1,
+                title: `Bowling: ${clamped}/${TOTAL_BOWLING_PINS} Pins (+${deltaPins * 10})`,
+                subtitle: `Score: ${nextScore} · Best: ${nextBestScore}`,
+              }
+            : state.toast,
+      });
     }
   },
 
   resetBowlingPins: () =>
     set((state) => ({
       bowlingKnocked: 0,
+      bowlingScore: 0,
       bowlingResetKey: state.bowlingResetKey + 1,
       toast: {
         id: (state.toast?.id ?? 0) + 1,
-        title: 'Bowling Pins Reset',
-        subtitle: 'Line up your shot on the west lane!',
+        title: 'Lane Reset!',
+        subtitle: 'Drive the Rover into the bowling ball to score',
       },
     })),
 

@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
+import { BallCollider, CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '@/stores/useGameStore';
 import { getTerrainHeight } from '../terrainHeight';
@@ -12,6 +12,9 @@ import { BOWLING_CENTER } from '../worldObstacles';
 const RAMP_POS = { x: 30, z: -14 };
 const PIN_SPACING_X = 1.25;
 const PIN_SPACING_Z = 1.15;
+const BALL_RADIUS = 0.72;
+const BALL_START_X = BOWLING_CENTER.x + 6.4;
+const BALL_START_Z = BOWLING_CENTER.z;
 
 interface PinSlot {
   id: number;
@@ -132,6 +135,43 @@ export default function MiniGames({
             <meshBasicMaterial color="#fef3c7" transparent opacity={0.75} />
           </mesh>
         ))}
+      </group>
+
+      {/* Heavy dynamic physics bowling ball — ram it with the Rover to bowl! */}
+      <group key={`bowling-ball-${bowlingResetKey}`}>
+        <RigidBody
+          position={[BALL_START_X, laneY + BALL_RADIUS + 0.08, BALL_START_Z]}
+          colliders={false}
+          mass={1.6}
+          restitution={0.38}
+          friction={0.18}
+          linearDamping={0.16}
+          angularDamping={0.12}
+          ccd
+          userData={{ kind: 'obstacle' }}
+        >
+          <BallCollider args={[BALL_RADIUS]} />
+          <mesh castShadow receiveShadow>
+            <sphereGeometry args={[BALL_RADIUS, 24, 24]} />
+            <meshStandardMaterial color="#1f2937" roughness={0.18} metalness={0.55} />
+          </mesh>
+          {/* Accent equator stripe so spin reads clearly while rolling */}
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <torusGeometry args={[BALL_RADIUS - 0.02, 0.045, 8, 28]} />
+            <meshStandardMaterial color="#f59e0b" roughness={0.35} metalness={0.3} />
+          </mesh>
+          {/* Three classic finger holes on top */}
+          {[
+            [0, BALL_RADIUS - 0.06, -0.14],
+            [-0.14, BALL_RADIUS - 0.08, 0.08],
+            [0.14, BALL_RADIUS - 0.08, 0.08],
+          ].map(([fx, fy, fz], idx) => (
+            <mesh key={`hole-${idx}`} position={[fx, fy, fz]}>
+              <sphereGeometry args={[0.075, 10, 10]} />
+              <meshStandardMaterial color="#090c10" roughness={0.95} />
+            </mesh>
+          ))}
+        </RigidBody>
       </group>
 
       {/* 10 Dynamic Rapier Physics Bowling Pins */}

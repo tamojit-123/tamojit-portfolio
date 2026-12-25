@@ -60,10 +60,16 @@ describe('useGameStore', () => {
     expect(store.recordJump(11.2, 0.9)).toBe(false);
     expect(useGameStore.getState().bestJumpMeters).toBe(14.6);
 
+    store.setBowlingKnocked(4);
+    expect(useGameStore.getState().bowlingScore).toBe(40);
     store.setBowlingKnocked(TOTAL_BOWLING_PINS);
+    expect(useGameStore.getState().bowlingScore).toBe(150);
+    expect(useGameStore.getState().bowlingBestScore).toBe(150);
     expect(useGameStore.getState().bowlingStrikes).toBe(1);
     store.resetBowlingPins();
     expect(useGameStore.getState().bowlingKnocked).toBe(0);
+    expect(useGameStore.getState().bowlingScore).toBe(0);
+    expect(useGameStore.getState().bowlingBestScore).toBe(150);
     expect(useGameStore.getState().bowlingResetKey).toBe(1);
   });
 });
