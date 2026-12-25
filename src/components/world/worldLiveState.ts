@@ -12,6 +12,8 @@ export const worldLiveState = {
   inWater: false,
   waterEntryCounter: 0,
   waterEntrySpeed: 0,
+  boostPadCounter: 0,
+  boostPadActiveUntil: 0,
   playerX: 0,
   playerZ: 0,
   dayNightFactor: 0, // 0 = bright day, 0.5 = dusk, 1 = night

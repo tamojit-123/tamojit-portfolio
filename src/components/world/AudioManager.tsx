@@ -340,6 +340,25 @@ function playSplash(graph: AudioGraph, intensity = 1) {
   src.stop(now + duration + 0.03);
 }
 
+function playBoostPad(graph: AudioGraph, theme: 'nature' | 'tron') {
+  const { ctx, masterGain } = graph;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = theme === 'nature' ? 'triangle' : 'sawtooth';
+  osc.frequency.setValueAtTime(theme === 'nature' ? 280 : 320, now);
+  osc.frequency.exponentialRampToValueAtTime(theme === 'nature' ? 680 : 980, now + 0.28);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.11, now + 0.025);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(now);
+  osc.stop(now + 0.36);
+}
+
 export default function AudioManager() {
   const soundEnabled = useWorldStore((state) => state.soundEnabled);
   const openPanel = useWorldStore((state) => state.openPanel);
@@ -352,6 +371,7 @@ export default function AudioManager() {
   const prevCollisionIdRef = useRef<number>(0);
   const prevJumpRef = useRef<number>(worldLiveState.jumpCounter);
   const prevSplashRef = useRef<number>(worldLiveState.waterEntryCounter);
+  const prevBoostPadRef = useRef<number>(worldLiveState.boostPadCounter);
 
   // Initialize & smoothly crossfade theme buses
   useEffect(() => {
@@ -427,6 +447,12 @@ export default function AudioManager() {
       if (worldLiveState.waterEntryCounter !== prevSplashRef.current) {
         prevSplashRef.current = worldLiveState.waterEntryCounter;
         playSplash(g, Math.min(1, worldLiveState.waterEntrySpeed / 16));
+      }
+
+      // Boost pad chime/whoosh
+      if (worldLiveState.boostPadCounter !== prevBoostPadRef.current) {
+        prevBoostPadRef.current = worldLiveState.boostPadCounter;
+        playBoostPad(g, useThemeStore.getState().theme);
       }
     }, 60);
 

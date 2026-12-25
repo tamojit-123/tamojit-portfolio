@@ -177,11 +177,13 @@ export default function PlayerController({
 
       const forwardPressed = keys.has('w') || keys.has('arrowup');
       const backPressed = keys.has('s') || keys.has('arrowdown');
-      const boosting = keys.has('shift') || mobile.boost;
+      const padBoostActive = performance.now() < worldLiveState.boostPadActiveUntil;
+      const boosting = keys.has('shift') || mobile.boost || padBoostActive;
 
       let throttle = mobile.forward;
       if (forwardPressed) throttle += 1;
       if (backPressed) throttle -= 1;
+      if (padBoostActive) throttle = 1;
       throttle = Math.max(-1, Math.min(1, throttle));
 
       let steer = mobile.turn;
