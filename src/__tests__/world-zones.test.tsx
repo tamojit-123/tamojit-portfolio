@@ -43,8 +43,9 @@ describe('PortfolioPanel', () => {
   });
 
   it('opens the active zone panel when pressing E even if a button is focused', () => {
+    useWorldStore.getState().setIntroActive(false);
     useWorldStore.getState().setActiveZone('about');
-    render(<WorldHUD readout={{ x: 0, z: -18, headingDeg: 0, speed: 0 }} />);
+    render(<WorldHUD readout={{ x: 0, z: -68, headingDeg: 0, speed: 0 }} />);
 
     const promptBtn = screen.getByRole('button', { name: /press e · explore about me/i });
     promptBtn.focus();

@@ -27,12 +27,28 @@ describe('useWorldStore', () => {
     expect(state.visitedZones).toEqual(['projects']);
   });
 
-  it('updates and resets mobile input', () => {
-    useWorldStore.getState().setMobileInput({ forward: 1, turn: -0.5 });
-    expect(useWorldStore.getState().mobileInput).toEqual({ forward: 1, turn: -0.5 });
+  it('updates and resets mobile input including boost and jump', () => {
+    useWorldStore.getState().setMobileInput({ forward: 1, turn: -0.5, boost: true, jump: true });
+    expect(useWorldStore.getState().mobileInput).toEqual({
+      forward: 1,
+      turn: -0.5,
+      boost: true,
+      jump: true,
+    });
 
     useWorldStore.getState().resetMobileInput();
-    expect(useWorldStore.getState().mobileInput).toEqual({ forward: 0, turn: 0 });
+    expect(useWorldStore.getState().mobileInput).toEqual({
+      forward: 0,
+      turn: 0,
+      boost: false,
+      jump: false,
+    });
+  });
+
+  it('tracks introActive state cleanly', () => {
+    expect(useWorldStore.getState().introActive).toBe(true);
+    useWorldStore.getState().setIntroActive(false);
+    expect(useWorldStore.getState().introActive).toBe(false);
   });
 
   it('uses theme originResolver when toggling without explicit click origin', () => {
