@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FaArrowLeft, FaCube } from 'react-icons/fa';
 import ThemeToggle from '@/components/theme/ThemeToggle';
 import WorldHUD from '@/components/world/WorldHUD';
+import WorldErrorBoundary from '@/components/world/WorldErrorBoundary';
 import type { PlayerReadout } from '@/components/world/PlayerController';
 
 const WorldCanvas = dynamic(() => import('@/components/world/WorldCanvas'), {
@@ -83,7 +84,11 @@ export default function WorldPage() {
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[var(--bg)]">
-      {webglSupported && <WorldCanvas onReadout={handleReadout} />}
+      {webglSupported && (
+        <WorldErrorBoundary>
+          <WorldCanvas onReadout={handleReadout} />
+        </WorldErrorBoundary>
+      )}
       <WorldHUD readout={readout} />
     </main>
   );

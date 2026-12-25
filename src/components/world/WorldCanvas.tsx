@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Environment, Lightformer, Stars } from '@react-three/drei';
+import { Environment, Lightformer, PerformanceMonitor, Stars } from '@react-three/drei';
 import { Physics } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useThemeStore } from '@/stores/useThemeStore';
@@ -24,6 +24,8 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   const playerPosRef = useRef(new THREE.Vector3(0, 1, 0));
   const playerYawRef = useRef(0);
   const [pageHidden, setPageHidden] = useState(false);
+  const [dpr, setDpr] = useState(1.5);
+  const [contextLost, setContextLost] = useState(false);
 
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -36,15 +38,51 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   const bgColor = isNature ? '#1b3826' : '#040712';
   const fogColor = isNature ? '#254a32' : '#050918';
 
+  if (contextLost) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-[var(--bg)] px-6 text-center">
+        <div className="panel max-w-md p-8">
+          <h2 className="text-xl font-semibold text-[var(--text-primary)]">Graphics context lost</h2>
+          <p className="mt-3 text-sm text-[var(--text-secondary)]">
+            Your GPU paused the 3D scene. Reload to restore the interactive world.
+          </p>
+          <button
+            type="button"
+            onClick={() => setContextLost(false)}
+            className="btn-cyber mt-6 cursor-pointer"
+          >
+            Reload 3D World
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 h-full w-full">
       <Canvas
         shadows
-        dpr={[1, 1.75]}
+        dpr={dpr}
         frameloop={pageHidden ? 'never' : 'always'}
         camera={{ position: [0, 6.2, 12], fov: 52, near: 0.1, far: 250 }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
+        onCreated={({ gl }) => {
+          const canvas = gl.domElement;
+          const handleLost = (e: Event) => {
+            e.preventDefault();
+            setContextLost(true);
+          };
+          const handleRestored = () => {
+            setContextLost(false);
+          };
+          canvas.addEventListener('webglcontextlost', handleLost, false);
+          canvas.addEventListener('webglcontextrestored', handleRestored, false);
+        }}
       >
+        <PerformanceMonitor
+          onIncline={() => setDpr(1.75)}
+          onDecline={() => setDpr(1)}
+        />
         {/* Background and fog update live without remounting Canvas */}
         <color attach="background" args={[bgColor]} />
         <fog attach="fog" args={[fogColor, 26, 95]} />

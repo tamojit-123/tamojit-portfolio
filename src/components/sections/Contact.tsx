@@ -165,6 +165,7 @@ export default function Contact({ data }: ContactProps) {
                     id="contact-name"
                     name="name"
                     type="text"
+                    autoComplete="name"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -180,6 +181,7 @@ export default function Contact({ data }: ContactProps) {
                     id="contact-email"
                     name="email"
                     type="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
