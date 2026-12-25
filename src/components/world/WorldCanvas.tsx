@@ -6,10 +6,14 @@ import { Environment, Lightformer, PerformanceMonitor, Stars } from '@react-thre
 import { Physics } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useThemeStore } from '@/stores/useThemeStore';
+import { useWorldStore } from '@/stores/useWorldStore';
 import Terrain from './Terrain';
 import PlayerController, { type PlayerReadout } from './PlayerController';
 import CameraRig from './CameraRig';
 import NatureProps from './environments/NatureProps';
+import NatureFoliage from './environments/NatureFoliage';
+import NatureWater from './environments/NatureWater';
+import NatureWildlife from './environments/NatureWildlife';
 import TronProps from './environments/TronProps';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
@@ -21,7 +25,10 @@ interface WorldCanvasProps {
 
 export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   const theme = useThemeStore((state) => state.theme);
+  const dayPhase = useWorldStore((state) => state.dayPhase);
   const isNature = theme === 'nature';
+  const isNight = isNature && dayPhase === 'night';
+  const isDusk = isNature && dayPhase === 'dusk';
 
   const playerPosRef = useRef(new THREE.Vector3(0, 0.2, 0));
   const playerYawRef = useRef(0);
@@ -38,7 +45,13 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
-  const fogColor = isNature ? '#b5d6d0' : '#061124';
+  const fogColor = isNature
+    ? isNight
+      ? '#0d192c'
+      : isDusk
+        ? '#c98862'
+        : '#b5d6d0'
+    : '#061124';
 
   if (contextLost) {
     return (
@@ -92,15 +105,15 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
         {/* Theme-aware lighting */}
         <hemisphereLight
           args={[
-            isNature ? '#fef3c7' : '#0ea5e9',
-            isNature ? '#1c3b25' : '#050710',
-            isNature ? 0.95 : 0.45,
+            isNature ? (isNight ? '#60a5fa' : isDusk ? '#fdba74' : '#fef3c7') : '#0ea5e9',
+            isNature ? (isNight ? '#0a1420' : '#1c3b25') : '#050710',
+            isNature ? (isNight ? 0.35 : isDusk ? 0.65 : 0.95) : 0.45,
           ]}
         />
         <directionalLight
-          position={isNature ? [55, 72, 42] : [40, 60, 40]}
-          intensity={isNature ? 2.2 : 1.1}
-          color={isNature ? '#fff3cf' : '#7cf7ff'}
+          position={isNature ? (isNight ? [-45, 58, -32] : [55, 72, 42]) : [40, 60, 40]}
+          intensity={isNature ? (isNight ? 0.72 : isDusk ? 1.55 : 2.2) : 1.1}
+          color={isNature ? (isNight ? '#cbd5e1' : isDusk ? '#fb923c' : '#fff3cf') : '#7cf7ff'}
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-camera-left={-95}
@@ -130,8 +143,16 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
           />
         </Environment>
 
-        {!isNature && (
-          <Stars radius={90} depth={40} count={1800} factor={3.2} saturation={0} fade speed={0.4} />
+        {(!isNature || isNight || isDusk) && (
+          <Stars
+            radius={140}
+            depth={60}
+            count={isNature ? 1200 : 1800}
+            factor={3.2}
+            saturation={0}
+            fade
+            speed={0.4}
+          />
         )}
 
         <Suspense fallback={null}>
@@ -139,6 +160,9 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
           <Physics gravity={[0, -20, 0]} paused={pageHidden}>
             <Terrain />
             <NatureProps visible={isNature} />
+            <NatureFoliage visible={isNature} />
+            <NatureWater visible={isNature} />
+            <NatureWildlife visible={isNature} />
             <TronProps visible={!isNature} />
             <ZoneBeacons playerPosRef={playerPosRef} />
             <WaterEffects

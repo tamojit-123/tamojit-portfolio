@@ -42,15 +42,11 @@ describe('PortfolioPanel', () => {
     expect(useWorldStore.getState().openPanel).toBeNull();
   });
 
-  it('opens the active zone panel when pressing E even if a button is focused', () => {
+  it('does not render a Press E prompt since entering a zone auto-opens the popup', () => {
     useWorldStore.getState().setIntroActive(false);
     useWorldStore.getState().setActiveZone('about');
     render(<WorldHUD readout={{ x: 0, z: -68, headingDeg: 0, speed: 0 }} />);
 
-    const promptBtn = screen.getByRole('button', { name: /press e · explore about me/i });
-    promptBtn.focus();
-    fireEvent.keyDown(promptBtn, { key: 'e', code: 'KeyE' });
-
-    expect(useWorldStore.getState().openPanel).toBe('about');
+    expect(screen.queryByRole('button', { name: /press e/i })).not.toBeInTheDocument();
   });
 });

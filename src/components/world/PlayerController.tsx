@@ -155,7 +155,10 @@ export default function PlayerController({
     const groundY = getTerrainHeight(translation.x, translation.z);
     const inWater = useThemeStore.getState().theme === 'nature' && translation.y < WATER_LEVEL + 0.5;
     const waterDepth = inWater ? Math.max(0, WATER_LEVEL + 0.5 - translation.y) : 0;
-    const grounded = (translation.y - groundY < 0.85 || inWater) && Math.abs(currentVel.y) < 3.5;
+    const onElevatedSurface = Math.abs(currentVel.y) < 1.1;
+    const grounded =
+      (translation.y - groundY < 0.85 || inWater || onElevatedSurface) &&
+      Math.abs(currentVel.y) < 3.5;
 
     if (inWater && !wasInWaterRef.current) {
       worldLiveState.waterEntryCounter += 1;
@@ -300,6 +303,8 @@ export default function PlayerController({
     worldLiveState.boosting = keysRef.current.has('shift') || worldStore.mobileInput.boost;
     worldLiveState.grounded = grounded;
     worldLiveState.inWater = inWater;
+    worldLiveState.playerX = translation.x;
+    worldLiveState.playerZ = translation.z;
 
     // Throttled readout update (~5 Hz) to avoid React re-renders per frame
     if (onReadout && state.clock.elapsedTime - lastReadoutAtRef.current > 0.2) {

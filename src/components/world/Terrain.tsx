@@ -180,8 +180,16 @@ export default function Terrain() {
         {/* Center stone spawn plaza */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]} receiveShadow>
           <circleGeometry args={[6.5, 36]} />
-          <meshStandardMaterial color="#7d725f" roughness={0.9} />
+          <meshStandardMaterial color="#8f7e63" roughness={0.92} />
         </mesh>
+
+        {/* Visible sculpted dirt/stone road ribbons connecting spawn to all 6 zones */}
+        {roadCurves.map((curve, i) => (
+          <mesh key={`nat-road-${i}`} scale={[1, 0.06, 1]} receiveShadow>
+            <tubeGeometry args={[curve, 36, 2.5, 6, false]} />
+            <meshStandardMaterial color="#9e8765" roughness={0.96} />
+          </mesh>
+        ))}
 
         {/* Wooden jump ramp */}
         <mesh position={[30, rampY + 1.15, -14]} rotation={[0.24, -0.42, 0]} castShadow receiveShadow>

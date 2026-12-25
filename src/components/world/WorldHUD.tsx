@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
 import Link from 'next/link';
-import { FaArrowLeft, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
+import { FaArrowLeft, FaClock, FaMoon, FaSun, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import ThemeToggle from '@/components/theme/ThemeToggle';
+import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import type { PlayerReadout } from './PlayerController';
 import PortfolioPanel from './PortfolioPanel';
@@ -18,51 +18,17 @@ interface WorldHUDProps {
 }
 
 export default function WorldHUD({ readout }: WorldHUDProps) {
-  const activeZone = useWorldStore((state) => state.activeZone);
   const openPanel = useWorldStore((state) => state.openPanel);
   const visitedZones = useWorldStore((state) => state.visitedZones);
   const soundEnabled = useWorldStore((state) => state.soundEnabled);
   const introActive = useWorldStore((state) => state.introActive);
+  const dayPhase = useWorldStore((state) => state.dayPhase);
+  const theme = useThemeStore((state) => state.theme);
   const setOpenPanel = useWorldStore((state) => state.setOpenPanel);
   const markZoneVisited = useWorldStore((state) => state.markZoneVisited);
   const toggleSound = useWorldStore((state) => state.toggleSound);
   const setIntroActive = useWorldStore((state) => state.setIntroActive);
-
-  const activeZoneInfo = activeZone
-    ? WORLD_ZONES.find((z) => z.id === activeZone) ?? null
-    : null;
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
-      const target = event.target;
-      const isTextInput =
-        target instanceof HTMLElement &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable);
-      if (isTextInput) return;
-
-      const isE = event.key.toLowerCase() === 'e' || event.code === 'KeyE';
-      const isEnter = event.key === 'Enter';
-      const isInteractiveEl =
-        target instanceof HTMLElement &&
-        (target.tagName === 'BUTTON' || target.tagName === 'A');
-
-      // Always allow E outside text inputs (even when a HUD button is focused)
-      if (!isE && !(isEnter && !isInteractiveEl)) return;
-
-      const store = useWorldStore.getState();
-      if (store.activeZone && !store.openPanel) {
-        event.preventDefault();
-        store.markZoneVisited(store.activeZone);
-        store.setOpenPanel(store.activeZone);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  const cycleDayPhase = useWorldStore((state) => state.cycleDayPhase);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
@@ -113,6 +79,24 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
           <span className="hidden rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg sm:inline-flex">
             {visitedZones.length}/{WORLD_ZONES.length}
           </span>
+          {theme === 'nature' && (
+            <button
+              type="button"
+              onClick={cycleDayPhase}
+              aria-label={`Time of day: ${dayPhase}. Click to cycle.`}
+              title={`Time of day: ${dayPhase}`}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-medium capitalize text-[var(--text-primary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)]"
+            >
+              {dayPhase === 'night' ? (
+                <FaMoon aria-hidden="true" className="text-[var(--accent-cyan)]" />
+              ) : dayPhase === 'auto' ? (
+                <FaClock aria-hidden="true" className="text-[var(--accent-cyan)]" />
+              ) : (
+                <FaSun aria-hidden="true" className="text-amber-300" />
+              )}
+              <span className="hidden sm:inline">{dayPhase}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleSound}
@@ -167,19 +151,6 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
         </div>
       )}
 
-      {/* Proximity interaction prompt */}
-      {activeZoneInfo && !openPanel && !introActive && (
-        <div className="pointer-events-auto self-center">
-          <button
-            type="button"
-            onClick={() => setOpenPanel(activeZoneInfo.id)}
-            className="btn-cyber min-h-11 px-5 py-2.5 text-xs backdrop-blur-lg"
-          >
-            Press E · Explore {activeZoneInfo.label}
-          </button>
-        </div>
-      )}
-
       {/* Slide-over portfolio panel (stays open across theme switches) */}
       <PortfolioPanel />
 
@@ -203,7 +174,6 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
               <span className="font-mono text-[var(--accent-cyan)]">Shift</span> Boost ·{' '}
               <span className="font-mono text-[var(--accent-cyan)]">Space</span> Jump ·{' '}
               <span className="font-mono text-[var(--accent-cyan)]">Drag</span> Look ·{' '}
-              <span className="font-mono text-[var(--accent-cyan)]">E</span> Open ·{' '}
               <span className="font-mono text-[var(--accent-cyan)]">T</span> Theme
             </p>
           </div>
