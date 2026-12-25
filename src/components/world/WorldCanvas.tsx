@@ -15,6 +15,8 @@ import NatureFoliage from './environments/NatureFoliage';
 import NatureWater from './environments/NatureWater';
 import NatureWildlife from './environments/NatureWildlife';
 import TronProps from './environments/TronProps';
+import TronMegacity from './environments/TronMegacity';
+import TronPostFX from './environments/TronPostFX';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
 import WaterEffects from './WaterEffects';
@@ -164,6 +166,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
             <NatureWater visible={isNature} />
             <NatureWildlife visible={isNature} />
             <TronProps visible={!isNature} />
+            <TronMegacity visible={!isNature} />
             <ZoneBeacons playerPosRef={playerPosRef} />
             <WaterEffects
               playerPosRef={playerPosRef}
@@ -184,6 +187,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
           playerYawRef={playerYawRef}
           playerSpeedRef={playerSpeedRef}
         />
+        <TronPostFX enabled={!isNature && dpr > 1} />
       </Canvas>
     </div>
   );
