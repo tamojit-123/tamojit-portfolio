@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FaArrowLeft, FaClock, FaFlagCheckered, FaGem, FaMoon, FaSun, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
+import { FaArrowLeft, FaClock, FaFlagCheckered, FaGem, FaMoon, FaSun, FaTrophy, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import ThemeToggle from '@/components/theme/ThemeToggle';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
-import { TOTAL_CHECKPOINTS, TOTAL_COLLECTIBLES, useGameStore } from '@/stores/useGameStore';
+import { ACHIEVEMENTS, TOTAL_CHECKPOINTS, TOTAL_COLLECTIBLES, useGameStore } from '@/stores/useGameStore';
 import type { PlayerReadout } from './PlayerController';
 import PortfolioPanel from './PortfolioPanel';
 import AudioManager from './AudioManager';
@@ -14,6 +14,7 @@ import TouchControls from './TouchControls';
 import MiniRadar from './MiniRadar';
 import FastTravelOverlay from './FastTravelOverlay';
 import GameToast from './GameToast';
+import AchievementsPanel from './AchievementsPanel';
 import { WORLD_ZONES } from './worldZones';
 
 interface WorldHUDProps {
@@ -32,6 +33,9 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
   const raceStartAt = useGameStore((state) => state.raceStartAt);
   const raceCheckpoint = useGameStore((state) => state.raceCheckpoint);
   const bestTime = useGameStore((state) => state.bestTimes[theme]);
+  const unlockedCount = useGameStore((state) => state.unlockedAchievements.length);
+  const setAchievementsOpen = useGameStore((state) => state.setAchievementsOpen);
+  const unlockAchievement = useGameStore((state) => state.unlockAchievement);
   const cancelRace = useGameStore((state) => state.cancelRace);
   const setOpenPanel = useWorldStore((state) => state.setOpenPanel);
   const markZoneVisited = useWorldStore((state) => state.markZoneVisited);
@@ -48,6 +52,11 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
     }, 100);
     return () => window.clearInterval(id);
   }, [raceActive, raceStartAt]);
+
+  useEffect(() => {
+    if (visitedZones.length >= 1) unlockAchievement('first-steps');
+    if (visitedZones.length >= WORLD_ZONES.length) unlockAchievement('portfolio-tour');
+  }, [visitedZones.length, unlockAchievement]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
@@ -105,6 +114,16 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
             <FaGem aria-hidden="true" className="text-[var(--accent-cyan)]" />
             {collectedCount}/{TOTAL_COLLECTIBLES}
           </span>
+          <button
+            type="button"
+            onClick={() => setAchievementsOpen(true)}
+            aria-label={`Achievements: ${unlockedCount} of ${ACHIEVEMENTS.length}`}
+            title="Achievements"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--text-primary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)]"
+          >
+            <FaTrophy aria-hidden="true" className="text-amber-300" />
+            <span>{unlockedCount}/{ACHIEVEMENTS.length}</span>
+          </button>
           {raceActive ? (
             <button
               type="button"
@@ -204,6 +223,9 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
 
       {/* Discovery & race notifications */}
       <GameToast />
+
+      {/* Achievements trophy checklist */}
+      <AchievementsPanel />
 
       {/* Ambient procedural audio */}
       <AudioManager />

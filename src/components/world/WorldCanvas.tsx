@@ -19,6 +19,7 @@ import TronMegacity from './environments/TronMegacity';
 import TronPostFX from './environments/TronPostFX';
 import WorldInteractions from './environments/WorldInteractions';
 import CollectiblesAndRace from './environments/CollectiblesAndRace';
+import TamojitLetters from './environments/TamojitLetters';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
 import WaterEffects from './WaterEffects';
@@ -171,6 +172,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
             <TronMegacity visible={!isNature} />
             <WorldInteractions isNature={isNature} />
             <CollectiblesAndRace playerPosRef={playerPosRef} />
+            <TamojitLetters isNature={isNature} />
             <ZoneBeacons playerPosRef={playerPosRef} />
             <WaterEffects
               playerPosRef={playerPosRef}
