@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import GlobalBackgroundWrapper from '@/components/layout/GlobalBackgroundWrapper';
-import SmoothScrollProvider from '@/components/providers/SmoothScrollProvider';
+import ClassicChrome from '@/components/layout/ClassicChrome';
+import ThemeProvider from '@/components/theme/ThemeProvider';
+import ThemeTransitionOverlay from '@/components/theme/ThemeTransitionOverlay';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,13 +35,16 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col">
-        <SmoothScrollProvider>
-          <GlobalBackgroundWrapper />
-          {children}
-        </SmoothScrollProvider>
+        <ThemeProvider>
+          <ClassicChrome>
+            {children}
+          </ClassicChrome>
+          <ThemeTransitionOverlay />
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -6,12 +6,13 @@ import { Suspense, useRef, useState, useEffect, useMemo } from 'react';
 import { EffectComposer, Bloom, Noise } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
+import { useThemeStore } from '@/stores/useThemeStore';
 
 import HeroScene from './HeroScene';
 import SkillsScene from './SkillsScene';
 import ProjectScene from './ProjectScene';
 
-function ParticleField() {
+function ParticleField({ colorHex }: { colorHex: string }) {
   const pointsRef = useRef<THREE.Points>(null);
 
   const geometry = useMemo(() => {
@@ -25,7 +26,7 @@ function ParticleField() {
       positions[i * 3 + 2] = deterministicRange(i * 4 + 3, -20, 20);
 
       const color = new THREE.Color();
-      color.set('#00f5ff');
+      color.set(colorHex);
       color.offsetHSL(0, 0, deterministicRange(i * 4 + 4, -0.05, 0.05));
 
       colors[i * 3] = color.r;
@@ -37,7 +38,7 @@ function ParticleField() {
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     return geo;
-  }, []);
+  }, [colorHex]);
 
   useEffect(() => {
     return () => {
@@ -68,6 +69,12 @@ function ParticleField() {
 
 export default function GlobalBackground() {
   const [activeScene, setActiveScene] = useState<'hero' | 'skills' | 'projects' | 'none'>('hero');
+  const theme = useThemeStore((state) => state.theme);
+  const isNature = theme === 'nature';
+  const primaryLight = isNature ? '#fbbf24' : '#00f5ff';
+  const secondaryLight = isNature ? '#6ee7b7' : '#bc13fe';
+  const accentLight = isNature ? '#d97706' : '#ff4da6';
+  const particleColor = isNature ? '#bef264' : '#00f5ff';
 
   useEffect(() => {
     const sections: Array<{ id: string; scene: 'hero' | 'skills' | 'projects' }> = [
@@ -116,19 +123,19 @@ export default function GlobalBackground() {
         className="w-full h-full"
       >
         <Suspense fallback={null}>
-          <ambientLight intensity={0.1} />
-          <pointLight position={[0, 10, 0]} intensity={0.5} color="#00f5ff" />
+          <ambientLight intensity={isNature ? 0.25 : 0.1} />
+          <pointLight position={[0, 10, 0]} intensity={0.6} color={primaryLight} />
 
           {/* Procedural environment avoids external HDRI CDN requests */}
           <Environment resolution={256} frames={1}>
-            <Lightformer intensity={2} position={[0, 5, 5]} scale={[10, 4, 1]} color="#00f5ff" />
-            <Lightformer intensity={1.5} position={[-6, 2, -4]} scale={[8, 4, 1]} color="#bc13fe" />
-            <Lightformer intensity={1} position={[6, -3, 2]} scale={[6, 6, 1]} color="#ff4da6" />
+            <Lightformer intensity={2} position={[0, 5, 5]} scale={[10, 4, 1]} color={primaryLight} />
+            <Lightformer intensity={1.5} position={[-6, 2, -4]} scale={[8, 4, 1]} color={secondaryLight} />
+            <Lightformer intensity={1} position={[6, -3, 2]} scale={[6, 6, 1]} color={accentLight} />
           </Environment>
           <Stars radius={100} depth={50} count={2500} factor={4} saturation={0} fade speed={1} />
           <ContactShadows position={[0, -4, 0]} opacity={0.35} scale={20} blur={2} far={4.5} />
 
-          <ParticleField />
+          <ParticleField colorHex={particleColor} />
 
           {activeScene === 'hero' && <HeroScene />}
           {activeScene === 'skills' && <SkillsScene />}
