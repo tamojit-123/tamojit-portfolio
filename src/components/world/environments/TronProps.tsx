@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
 import { getTerrainHeight } from '../terrainHeight';
@@ -72,7 +72,7 @@ function NeonFlyover({
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Solid Rapier driveable deck & climb ramps */}
+      {/* Solid Rapier driveable deck, climb ramps & support pillars */}
       <RigidBody type="fixed" colliders={false} friction={1.0} restitution={0.02} userData={{ kind: 'ground' }}>
         {/* Flat upper sky-deck */}
         <CuboidCollider args={[width / 2, 0.35, halfDeck]} position={[0, deckHeight - 0.35, 0]} />
@@ -88,6 +88,20 @@ function NeonFlyover({
           position={[0, deckHeight / 2 - 0.35, halfDeck + halfRamp]}
           rotation={[slopeAngle, 0, 0]}
         />
+      </RigidBody>
+      <RigidBody type="fixed" colliders={false} restitution={0.25} userData={{ kind: 'obstacle' }}>
+        {[-halfDeck + 2, 0, halfDeck - 2].map((pz, i) => (
+          <group key={`pil-col-${i}`}>
+            <CuboidCollider
+              args={[0.32, deckHeight / 2, 0.32]}
+              position={[-(width / 2 - 0.6), deckHeight / 2 - 0.5, pz]}
+            />
+            <CuboidCollider
+              args={[0.32, deckHeight / 2, 0.32]}
+              position={[width / 2 - 0.6, deckHeight / 2 - 0.5, pz]}
+            />
+          </group>
+        ))}
       </RigidBody>
 
       {/* Visual flat upper sky-deck */}
@@ -167,7 +181,9 @@ export default function TronProps({ visible }: { visible: boolean }) {
   const spireRef = useRef<THREE.InstancedMesh>(null);
   const particlesRef = useRef<THREE.Points>(null);
   const carRefs = useRef<Array<THREE.Group | null>>([]);
-  const cruiserRefs = useRef<Array<THREE.Group | null>>([]);
+  const cruiserBodyRefs = useRef<Array<RapierRigidBody | null>>([]);
+  const cruiserEulerRef = useRef(new THREE.Euler());
+  const cruiserQuatRef = useRef(new THREE.Quaternion());
   const ringRef = useRef<THREE.Mesh>(null);
 
   const flyingCars = useMemo<FlyingCarSpec[]>(() => {
@@ -284,17 +300,25 @@ export default function TronProps({ visible }: { visible: boolean }) {
       grp.rotation.y = -ang + (c.dir > 0 ? 0 : Math.PI);
     }
 
-    // Street-level futuristic hover cruisers hugging terrain around central plaza
+    // Street-level futuristic hover cruisers with real kinematic collision bodies
     for (let i = 0; i < streetCruisers.length; i++) {
-      const grp = cruiserRefs.current[i];
-      if (!grp) continue;
+      const body = cruiserBodyRefs.current[i];
+      if (!body) continue;
       const c = streetCruisers[i];
       const ang = t * c.speed * c.dir + c.phase;
       const x = Math.cos(ang) * c.radius;
       const z = Math.sin(ang) * c.radius;
       const gy = getTerrainHeight(x, z);
-      grp.position.set(x, gy + 0.65, z);
-      grp.rotation.y = -ang + (c.dir > 0 ? 0 : Math.PI);
+      const yaw = -ang + (c.dir > 0 ? 0 : Math.PI);
+      cruiserEulerRef.current.set(0, yaw, 0);
+      cruiserQuatRef.current.setFromEuler(cruiserEulerRef.current);
+      body.setNextKinematicTranslation({ x, y: gy + 0.65, z });
+      body.setNextKinematicRotation({
+        x: cruiserQuatRef.current.x,
+        y: cruiserQuatRef.current.y,
+        z: cruiserQuatRef.current.z,
+        w: cruiserQuatRef.current.w,
+      });
     }
   });
 
@@ -447,38 +471,44 @@ export default function TronProps({ visible }: { visible: boolean }) {
         </group>
       ))}
 
-      {/* Street-level autonomous hover cruisers patrolling the grid */}
-      {streetCruisers.map((c, i) => (
-        <group
-          key={`scruiser-${i}`}
-          ref={(el) => {
-            cruiserRefs.current[i] = el;
-          }}
-        >
-          <mesh>
-            <boxGeometry args={[1.8, 0.65, 4.2]} />
-            <meshStandardMaterial color="#0a1428" metalness={0.92} roughness={0.18} />
-          </mesh>
-          <mesh position={[0, 0.42, -0.15]}>
-            <boxGeometry args={[1.3, 0.28, 2.1]} />
-            <meshBasicMaterial color={c.color} toneMapped={false} />
-          </mesh>
-          {/* Twin neon headlights */}
-          <mesh position={[-0.6, 0.0, -2.15]}>
-            <boxGeometry args={[0.35, 0.14, 0.1]} />
-            <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
-          </mesh>
-          <mesh position={[0.6, 0.0, -2.15]}>
-            <boxGeometry args={[0.35, 0.14, 0.1]} />
-            <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
-          </mesh>
-          {/* Glowing rear ribbon trail */}
-          <mesh position={[0, 0.05, 5.4]}>
-            <boxGeometry args={[0.16, 0.22, 6.8]} />
-            <meshBasicMaterial color={c.color} transparent opacity={0.78} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
+      {/* Street-level autonomous hover cruisers with solid kinematic Rapier bodies */}
+      {visible &&
+        streetCruisers.map((c, i) => (
+          <RigidBody
+            key={`scruiser-${i}`}
+            ref={(el) => {
+              cruiserBodyRefs.current[i] = el;
+            }}
+            type="kinematicPosition"
+            colliders={false}
+            restitution={0.35}
+            userData={{ kind: 'obstacle' }}
+          >
+            <CuboidCollider args={[0.95, 0.45, 2.15]} />
+            <mesh>
+              <boxGeometry args={[1.8, 0.65, 4.2]} />
+              <meshStandardMaterial color="#0a1428" metalness={0.92} roughness={0.18} />
+            </mesh>
+            <mesh position={[0, 0.42, -0.15]}>
+              <boxGeometry args={[1.3, 0.28, 2.1]} />
+              <meshBasicMaterial color={c.color} toneMapped={false} />
+            </mesh>
+            {/* Twin neon headlights */}
+            <mesh position={[-0.6, 0.0, -2.15]}>
+              <boxGeometry args={[0.35, 0.14, 0.1]} />
+              <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
+            </mesh>
+            <mesh position={[0.6, 0.0, -2.15]}>
+              <boxGeometry args={[0.35, 0.14, 0.1]} />
+              <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
+            </mesh>
+            {/* Glowing rear ribbon trail */}
+            <mesh position={[0, 0.05, 5.4]}>
+              <boxGeometry args={[0.16, 0.22, 6.8]} />
+              <meshBasicMaterial color={c.color} transparent opacity={0.78} toneMapped={false} />
+            </mesh>
+          </RigidBody>
+        ))}
 
       {/* Giant rotating holographic skyline monument ring */}
       <mesh ref={ringRef} position={[0, 32, -135]}>

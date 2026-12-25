@@ -195,15 +195,15 @@ export default function NatureProps({ visible }: { visible: boolean }) {
           {NATURE_TREES.map((t, i) => (
             <CylinderCollider
               key={`tree-${i}`}
-              args={[0.55 * t.scale, 0.14 * t.scale]}
-              position={[t.x, t.y + 0.55 * t.scale, t.z]}
+              args={[0.65 * t.scale, 0.19 * t.scale]}
+              position={[t.x, t.y + 0.65 * t.scale, t.z]}
             />
           ))}
           {NATURE_ROCKS.map((r, i) => (
             <BallCollider
               key={`rock-${i}`}
-              args={[0.26 * Math.max(r.sx, r.sz)]}
-              position={[r.x, r.y + r.sy * 0.14, r.z]}
+              args={[0.4 * Math.max(r.sx, r.sz)]}
+              position={[r.x, r.y + r.sy * 0.16, r.z]}
             />
           ))}
           {/* Cabin collider at campsite */}
@@ -211,6 +211,32 @@ export default function NatureProps({ visible }: { visible: boolean }) {
             args={[2.4, 2.0, 2.6]}
             position={[CAMP_CENTER.x - 4.8, campY + 2.0, CAMP_CENTER.z - 2.6]}
           />
+          {/* Tent, campfire, woodpile & stump seat colliders at campsite */}
+          <CuboidCollider
+            args={[2.1, 1.4, 1.8]}
+            position={[CAMP_CENTER.x + 4.6, campY + 1.4, CAMP_CENTER.z - 1.6]}
+            rotation={[0, -Math.PI * 0.68, 0]}
+          />
+          <CylinderCollider
+            args={[0.45, 1.3]}
+            position={[CAMP_CENTER.x + 0.4, campY + 0.45, CAMP_CENTER.z + 1.2]}
+          />
+          <CuboidCollider
+            args={[1.1, 0.8, 1.6]}
+            position={[CAMP_CENTER.x - 1.4, campY + 0.8, CAMP_CENTER.z - 2.5]}
+            rotation={[0, 0.4, 0]}
+          />
+          {[
+            [-1.3, 2.3],
+            [2.1, 2.6],
+            [0.3, -0.8],
+          ].map(([sx, sz], i) => (
+            <CylinderCollider
+              key={`stump-col-${i}`}
+              args={[0.45, 0.65]}
+              position={[CAMP_CENTER.x + sx, campY + 0.45, CAMP_CENTER.z + sz]}
+            />
+          ))}
           {/* Village cottage colliders */}
           {VILLAGE_HOMES.map((home, idx) => (
             <CuboidCollider

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
 import { getTerrainHeight } from '../terrainHeight';
@@ -100,11 +100,18 @@ export default function NatureWater({ visible }: { visible: boolean }) {
 
   return (
     <group visible={visible}>
-      {/* Solid Rapier bridge deck collider active in Nature theme */}
+      {/* Solid Rapier bridge deck & waterfall cliff colliders active in Nature theme */}
       {visible && (
-        <RigidBody type="fixed" colliders={false} userData={{ kind: 'ground' }}>
-          <CuboidCollider args={[3.4, 0.25, 2.2]} position={[bridgeX, bridgeY, bridgeZ]} />
-        </RigidBody>
+        <>
+          <RigidBody type="fixed" colliders={false} userData={{ kind: 'ground' }}>
+            <CuboidCollider args={[3.6, 0.3, 3.0]} position={[bridgeX, bridgeY, bridgeZ]} />
+          </RigidBody>
+          <RigidBody type="fixed" colliders={false} restitution={0.25} userData={{ kind: 'obstacle' }}>
+            <BallCollider args={[5.4]} position={[WATERFALL_POS.x, lakeY + 4.2, WATERFALL_POS.z - 2.5]} />
+            <BallCollider args={[3.3]} position={[WATERFALL_POS.x - 4.5, lakeY + 2.8, WATERFALL_POS.z - 1.6]} />
+            <BallCollider args={[3.3]} position={[WATERFALL_POS.x + 4.5, lakeY + 2.8, WATERFALL_POS.z - 1.6]} />
+          </RigidBody>
+        </>
       )}
 
       {/* Reflective alpine lake basin */}
