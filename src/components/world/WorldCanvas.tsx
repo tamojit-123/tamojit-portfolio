@@ -19,6 +19,7 @@ import TronMegacity from './environments/TronMegacity';
 import TronPostFX from './environments/TronPostFX';
 import WorldInteractions from './environments/WorldInteractions';
 import CollectiblesAndRace from './environments/CollectiblesAndRace';
+import TamojitLetters from './environments/TamojitLetters';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
 import WaterEffects from './WaterEffects';
@@ -34,7 +35,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   const isNight = isNature && dayPhase === 'night';
   const isDusk = isNature && dayPhase === 'dusk';
 
-  const playerPosRef = useRef(new THREE.Vector3(0, 0.2, 0));
+  const playerPosRef = useRef(new THREE.Vector3(0, 0.06, 0));
   const playerYawRef = useRef(0);
   const playerSpeedRef = useRef(0);
   const [pageHidden, setPageHidden] = useState(false);
@@ -171,6 +172,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
             <TronMegacity visible={!isNature} />
             <WorldInteractions isNature={isNature} />
             <CollectiblesAndRace playerPosRef={playerPosRef} />
+            <TamojitLetters isNature={isNature} />
             <ZoneBeacons playerPosRef={playerPosRef} />
             <WaterEffects
               playerPosRef={playerPosRef}

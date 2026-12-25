@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { TOTAL_CHECKPOINTS, TOTAL_COLLECTIBLES, useGameStore } from '@/stores/useGameStore';
+import { ACHIEVEMENTS, TOTAL_CHECKPOINTS, TOTAL_COLLECTIBLES, useGameStore } from '@/stores/useGameStore';
 
 describe('useGameStore', () => {
   beforeEach(() => {
@@ -36,5 +36,15 @@ describe('useGameStore', () => {
 
     expect(useGameStore.getState().bestTimes.nature).toBe(10000);
     expect(useGameStore.getState().raceActive).toBe(false);
+    expect(useGameStore.getState().unlockedAchievements).toContain('speed-demon');
+  });
+
+  it('unlocks achievements once and ignores duplicates or unknown ids', () => {
+    const store = useGameStore.getState();
+    expect(ACHIEVEMENTS).toHaveLength(6);
+    expect(store.unlockAchievement('letter-wrecker')).toBe(true);
+    expect(store.unlockAchievement('letter-wrecker')).toBe(false);
+    expect(store.unlockAchievement('non-existent')).toBe(false);
+    expect(useGameStore.getState().unlockedAchievements).toEqual(['letter-wrecker']);
   });
 });
