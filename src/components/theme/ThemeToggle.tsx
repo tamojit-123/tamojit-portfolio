@@ -16,6 +16,11 @@ export default function ThemeToggle({ className = '' }: ThemeToggleProps) {
   const nextLabel = isNature ? 'Tron' : 'Nature';
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (useThemeStore.getState().originResolver) {
+      // Inside /world, let the store project the player's 3D position as wipe origin
+      toggleTheme();
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     toggleTheme({
       x: rect.left + rect.width / 2,

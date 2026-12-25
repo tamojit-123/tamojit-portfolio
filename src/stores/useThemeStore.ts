@@ -44,9 +44,11 @@ interface ThemeState {
   isTransitioning: boolean;
   targetTheme: Theme | null;
   transitionOrigin: TransitionOrigin;
+  originResolver: (() => TransitionOrigin | null) | null;
   hydrateTheme: () => void;
   setTheme: (next: Theme, origin?: TransitionOrigin) => void;
   toggleTheme: (origin?: TransitionOrigin) => void;
+  setOriginResolver: (resolver: (() => TransitionOrigin | null) | null) => void;
   completeThemeSwap: () => void;
   endTransition: () => void;
 }
@@ -57,6 +59,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   isTransitioning: false,
   targetTheme: null,
   transitionOrigin: { x: 0, y: 0 },
+  originResolver: null,
 
   hydrateTheme: () => {
     if (typeof window === 'undefined') return;
@@ -82,16 +85,22 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       return;
     }
 
+    const resolvedOrigin = origin ?? state.originResolver?.() ?? getDefaultOrigin();
+
     set({
       isTransitioning: true,
       targetTheme: next,
-      transitionOrigin: origin ?? getDefaultOrigin(),
+      transitionOrigin: resolvedOrigin,
     });
   },
 
   toggleTheme: (origin) => {
     const next: Theme = get().theme === 'nature' ? 'tron' : 'nature';
     get().setTheme(next, origin);
+  },
+
+  setOriginResolver: (resolver) => {
+    set({ originResolver: resolver });
   },
 
   completeThemeSwap: () => {
