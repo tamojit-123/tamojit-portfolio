@@ -71,10 +71,13 @@ export default function Terrain() {
 
   return (
     <group>
-      {/* Persistent ground collider — never remounts on theme switch */}
-      <RigidBody type="fixed" colliders={false} friction={0.9} restitution={0.05}>
+      {/* Persistent ground collider — tagged so collisions ignore resting on floor */}
+      <RigidBody type="fixed" colliders={false} friction={0.9} restitution={0.05} userData={{ kind: 'ground' }}>
         <CuboidCollider args={[WORLD_HALF_SIZE, 0.5, WORLD_HALF_SIZE]} position={[0, -0.5, 0]} />
-        {/* Boundary walls keep the player inside the explorable world */}
+      </RigidBody>
+
+      {/* Boundary walls — tagged separately so hitting perimeter triggers thud & haptics */}
+      <RigidBody type="fixed" colliders={false} restitution={0.2} userData={{ kind: 'wall' }}>
         <CuboidCollider
           args={[WORLD_HALF_SIZE, WALL_HEIGHT, WALL_THICKNESS]}
           position={[0, WALL_HEIGHT, -WORLD_HALF_SIZE]}

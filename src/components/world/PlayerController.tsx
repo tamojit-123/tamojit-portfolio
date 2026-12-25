@@ -48,6 +48,7 @@ export default function PlayerController({
   const tempEuler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
   const tempProj = useRef(new THREE.Vector3());
   const lastReadoutAtRef = useRef(0);
+  const lastCollisionAtRef = useRef(0);
 
   const theme = useThemeStore((state) => state.theme);
   const setOriginResolver = useThemeStore((state) => state.setOriginResolver);
@@ -197,6 +198,32 @@ export default function PlayerController({
     }
   });
 
+  const handleCollision = (payload: { other: { rigidBodyObject?: { userData?: Record<string, unknown> } } }) => {
+    const kind = payload.other.rigidBodyObject?.userData?.kind;
+    if (kind === 'ground') return;
+
+    const now = performance.now();
+    if (now - lastCollisionAtRef.current < 180) return;
+    lastCollisionAtRef.current = now;
+
+    const impactSpeed = Math.abs(speedRef.current);
+    const intensity = Math.max(0.18, Math.min(1, impactSpeed / MAX_SPEED));
+
+    // Gentle bounce-back feel instead of sticking/phasing
+    speedRef.current = -speedRef.current * 0.32;
+
+    // Haptic feedback on supported mobile/touch devices
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(Math.round(18 + intensity * 48));
+      } catch {
+        // Ignore unsupported vibration calls
+      }
+    }
+
+    useWorldStore.getState().triggerCollision(intensity);
+  };
+
   return (
     <RigidBody
       ref={rigidBodyRef}
@@ -208,6 +235,7 @@ export default function PlayerController({
       angularDamping={1}
       enabledRotations={[false, false, false]}
       canSleep={false}
+      onCollisionEnter={handleCollision}
     >
       <CuboidCollider args={[0.9, 0.7, 1.4]} position={[0, 0.7, 0]} />
       {/* Both vehicles stay mounted inside the same RigidBody — zero reset on theme switch */}

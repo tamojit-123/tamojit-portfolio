@@ -118,14 +118,47 @@ function playChime(nodes: AudioNodes, frequency: number, duration = 0.24) {
   osc.stop(ctx.currentTime + duration + 0.02);
 }
 
+function playImpact(nodes: AudioNodes, theme: 'nature' | 'tron', intensity: number) {
+  const { ctx, masterGain } = nodes;
+  const now = ctx.currentTime;
+  const duration = theme === 'nature' ? 0.16 : 0.2;
+
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc.type = theme === 'nature' ? 'sine' : 'triangle';
+  filter.type = 'lowpass';
+  filter.frequency.value = theme === 'nature' ? 280 : 620;
+  filter.Q.value = theme === 'nature' ? 1.2 : 4.5;
+
+  const startFreq = theme === 'nature' ? 135 : 230;
+  const endFreq = theme === 'nature' ? 42 : 68;
+  osc.frequency.setValueAtTime(startFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+
+  const peak = Math.min(0.45, 0.14 + intensity * 0.3);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(peak, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(masterGain);
+  osc.start(now);
+  osc.stop(now + duration + 0.03);
+}
+
 export default function AudioManager() {
   const soundEnabled = useWorldStore((state) => state.soundEnabled);
   const openPanel = useWorldStore((state) => state.openPanel);
+  const lastCollision = useWorldStore((state) => state.lastCollision);
   const theme = useThemeStore((state) => state.theme);
   const isTransitioning = useThemeStore((state) => state.isTransitioning);
 
   const nodesRef = useRef<AudioNodes | null>(null);
   const prevPanelRef = useRef<string | null>(null);
+  const prevCollisionIdRef = useRef<number>(0);
 
   // Initialize & smoothly fade master volume on toggle
   useEffect(() => {
@@ -166,6 +199,14 @@ export default function AudioManager() {
     }
     prevPanelRef.current = openPanel;
   }, [openPanel, soundEnabled, theme]);
+
+  // Theme-matched impact thud/bump on obstacle collisions
+  useEffect(() => {
+    if (!lastCollision || lastCollision.id === prevCollisionIdRef.current) return;
+    prevCollisionIdRef.current = lastCollision.id;
+    if (!soundEnabled || !nodesRef.current) return;
+    playImpact(nodesRef.current, theme, lastCollision.intensity);
+  }, [lastCollision, soundEnabled, theme]);
 
   // Pause audio when tab is hidden
   useEffect(() => {
