@@ -13,6 +13,7 @@ import NatureProps from './environments/NatureProps';
 import TronProps from './environments/TronProps';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
+import WaterEffects from './WaterEffects';
 
 interface WorldCanvasProps {
   onReadout?: (readout: PlayerReadout) => void;
@@ -22,8 +23,9 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   const theme = useThemeStore((state) => state.theme);
   const isNature = theme === 'nature';
 
-  const playerPosRef = useRef(new THREE.Vector3(0, 1, 0));
+  const playerPosRef = useRef(new THREE.Vector3(0, 0.2, 0));
   const playerYawRef = useRef(0);
+  const playerSpeedRef = useRef(0);
   const [pageHidden, setPageHidden] = useState(false);
   const [dpr, setDpr] = useState(1.5);
   const [contextLost, setContextLost] = useState(false);
@@ -139,15 +141,25 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
             <NatureProps visible={isNature} />
             <TronProps visible={!isNature} />
             <ZoneBeacons playerPosRef={playerPosRef} />
+            <WaterEffects
+              playerPosRef={playerPosRef}
+              playerYawRef={playerYawRef}
+              visible={isNature}
+            />
             <PlayerController
               playerPosRef={playerPosRef}
               playerYawRef={playerYawRef}
+              playerSpeedRef={playerSpeedRef}
               onReadout={onReadout}
             />
           </Physics>
         </Suspense>
 
-        <CameraRig playerPosRef={playerPosRef} playerYawRef={playerYawRef} />
+        <CameraRig
+          playerPosRef={playerPosRef}
+          playerYawRef={playerYawRef}
+          playerSpeedRef={playerSpeedRef}
+        />
       </Canvas>
     </div>
   );

@@ -6,6 +6,8 @@ import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/ra
 import * as THREE from 'three';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
+import { getTerrainHeight } from './terrainHeight';
+import { WATER_LEVEL, worldLiveState } from './worldLiveState';
 import Rover from './vehicles/Rover';
 import HoverBike from './vehicles/HoverBike';
 
@@ -19,15 +21,19 @@ export interface PlayerReadout {
 interface PlayerControllerProps {
   playerPosRef: React.MutableRefObject<THREE.Vector3>;
   playerYawRef: React.MutableRefObject<number>;
+  playerSpeedRef: React.MutableRefObject<number>;
   onReadout?: (readout: PlayerReadout) => void;
 }
 
-const MAX_SPEED = 18;
-const MAX_REVERSE = -8;
-const ACCELERATION = 26;
-const DRAG = 5.5;
-const BRAKE_DRAG = 14;
-const TURN_SPEED = 2.4;
+const MAX_SPEED = 19;
+const BOOST_SPEED = 31;
+const MAX_REVERSE = -9;
+const ACCELERATION = 28;
+const BOOST_ACCELERATION = 46;
+const DRAG = 6.5;
+const BRAKE_DRAG = 22;
+const TURN_SPEED = 2.5;
+const JUMP_IMPULSE = 10.5;
 
 function isEditableFocused(): boolean {
   if (typeof document === 'undefined') return false;
@@ -39,16 +45,23 @@ function isEditableFocused(): boolean {
 export default function PlayerController({
   playerPosRef,
   playerYawRef,
+  playerSpeedRef,
   onReadout,
 }: PlayerControllerProps) {
   const rigidBodyRef = useRef<RapierRigidBody>(null);
+  const tiltGroupRef = useRef<THREE.Group>(null);
   const speedRef = useRef(0);
+  const actualSpeedRef = useRef(0);
+  const steerRef = useRef(0);
   const keysRef = useRef<Set<string>>(new Set());
+  const jumpQueuedRef = useRef(false);
+  const lastJumpAtRef = useRef(0);
   const tempQuat = useRef(new THREE.Quaternion());
   const tempEuler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
   const tempProj = useRef(new THREE.Vector3());
   const lastReadoutAtRef = useRef(0);
   const lastCollisionAtRef = useRef(0);
+  const wasInWaterRef = useRef(false);
 
   const theme = useThemeStore((state) => state.theme);
   const setOriginResolver = useThemeStore((state) => state.setOriginResolver);
@@ -60,11 +73,18 @@ export default function PlayerController({
     const onKeyDown = (event: KeyboardEvent) => {
       if (isEditableFocused()) return;
       const key = event.key.toLowerCase();
-      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', ' '].includes(key)) {
         if (key.startsWith('arrow') || key === ' ') {
           event.preventDefault();
         }
         keysRef.current.add(key);
+        if (key === ' ') {
+          jumpQueuedRef.current = true;
+        }
+        // Any movement input skips the intro flyover immediately
+        if (useWorldStore.getState().introActive) {
+          useWorldStore.getState().setIntroActive(false);
+        }
       }
     };
 
@@ -117,6 +137,7 @@ export default function PlayerController({
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       playerYawRef.current = target.yaw;
       speedRef.current = 0;
+      actualSpeedRef.current = 0;
       tempEuler.current.set(0, target.yaw, 0);
       tempQuat.current.setFromEuler(tempEuler.current);
       body.setRotation(
@@ -127,31 +148,56 @@ export default function PlayerController({
     }
 
     const isTransitioning = useThemeStore.getState().isTransitioning;
+    const currentVel = body.linvel();
+    const translation = body.translation();
+
+    // Grounded & water checks against exact heightfield elevation
+    const groundY = getTerrainHeight(translation.x, translation.z);
+    const inWater = useThemeStore.getState().theme === 'nature' && translation.y < WATER_LEVEL + 0.5;
+    const waterDepth = inWater ? Math.max(0, WATER_LEVEL + 0.5 - translation.y) : 0;
+    const grounded = (translation.y - groundY < 0.85 || inWater) && Math.abs(currentVel.y) < 3.5;
+
+    if (inWater && !wasInWaterRef.current) {
+      worldLiveState.waterEntryCounter += 1;
+      worldLiveState.waterEntrySpeed = Math.max(Math.abs(currentVel.x), Math.abs(currentVel.z), Math.abs(speedRef.current));
+    }
+    wasInWaterRef.current = inWater;
 
     if (isTransitioning) {
       // Freeze velocity during 800ms wipe while preserving exact position & rotation
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       speedRef.current = 0;
+      steerRef.current = 0;
     } else {
       const keys = keysRef.current;
-      const mobile = useWorldStore.getState().mobileInput;
+      const mobile = worldStore.mobileInput;
+
+      const forwardPressed = keys.has('w') || keys.has('arrowup');
+      const backPressed = keys.has('s') || keys.has('arrowdown');
+      const boosting = keys.has('shift') || mobile.boost;
 
       let throttle = mobile.forward;
-      if (keys.has('w') || keys.has('arrowup')) throttle += 1;
-      if (keys.has('s') || keys.has('arrowdown')) throttle -= 1;
+      if (forwardPressed) throttle += 1;
+      if (backPressed) throttle -= 1;
       throttle = Math.max(-1, Math.min(1, throttle));
 
       let steer = mobile.turn;
       if (keys.has('a') || keys.has('arrowleft')) steer += 1;
       if (keys.has('d') || keys.has('arrowright')) steer -= 1;
       steer = Math.max(-1, Math.min(1, steer));
+      steerRef.current = steer;
 
-      const braking = keys.has(' ');
+      const maxForward = (boosting ? BOOST_SPEED : MAX_SPEED) * (inWater ? 0.58 : 1);
+      const accel = (boosting ? BOOST_ACCELERATION : ACCELERATION) * (inWater ? 0.62 : 1);
 
-      if (throttle !== 0) {
-        speedRef.current += throttle * ACCELERATION * dt;
+      // S / Down brakes firmly when moving forward, then reverses smoothly
+      if (throttle < 0 && speedRef.current > 0.8) {
+        const brakeStep = BRAKE_DRAG * dt;
+        speedRef.current = Math.max(0, speedRef.current - brakeStep);
+      } else if (throttle !== 0) {
+        speedRef.current += throttle * accel * dt;
       } else {
-        const decel = (braking ? BRAKE_DRAG : DRAG) * dt;
+        const decel = (inWater ? DRAG * 1.9 : DRAG) * dt;
         if (Math.abs(speedRef.current) <= decel) {
           speedRef.current = 0;
         } else {
@@ -159,29 +205,42 @@ export default function PlayerController({
         }
       }
 
-      if (braking && Math.abs(speedRef.current) > 0) {
-        const brakeStep = BRAKE_DRAG * dt;
-        speedRef.current =
-          Math.abs(speedRef.current) <= brakeStep
-            ? 0
-            : speedRef.current - Math.sign(speedRef.current) * brakeStep;
+      speedRef.current = Math.max(MAX_REVERSE, Math.min(maxForward, speedRef.current));
+
+      // Sync target speed toward real horizontal velocity if blocked by an obstacle
+      const realHorizSpeed = Math.hypot(currentVel.x, currentVel.z);
+      if (Math.abs(speedRef.current) > realHorizSpeed + 5.5 && throttle !== 0) {
+        speedRef.current = Math.sign(speedRef.current) * (realHorizSpeed + 3.0);
       }
 
-      speedRef.current = Math.max(MAX_REVERSE, Math.min(MAX_SPEED, speedRef.current));
-
-      // Allow steering smoothly in place or while driving
       const steerDir = speedRef.current < -0.5 ? -1 : 1;
-      const steerFactor = Math.abs(speedRef.current) > 0.2 ? 1 : 0.7;
+      const steerFactor = realHorizSpeed > 0.25 ? 1 : 0.72;
       playerYawRef.current += steer * TURN_SPEED * steerFactor * steerDir * dt;
 
       const forwardX = -Math.sin(playerYawRef.current);
       const forwardZ = -Math.cos(playerYawRef.current);
 
-      const currentVel = body.linvel();
+      let nextYVel = currentVel.y;
+      if (inWater && waterDepth > 0.15) {
+        // Gentle buoyancy keeps vehicle skimming shallow water naturally
+        const distFromEdge = Math.hypot(translation.x, translation.z);
+        if (distFromEdge < 156) {
+          nextYVel += (waterDepth * 14 - currentVel.y * 4.5) * dt;
+        }
+      }
+      const wantJump = jumpQueuedRef.current || mobile.jump;
+      jumpQueuedRef.current = false;
+      const now = state.clock.elapsedTime;
+      if (wantJump && grounded && now - lastJumpAtRef.current > 0.35) {
+        lastJumpAtRef.current = now;
+        nextYVel = JUMP_IMPULSE;
+        worldLiveState.jumpCounter += 1;
+      }
+
       body.setLinvel(
         {
           x: forwardX * speedRef.current,
-          y: currentVel.y,
+          y: nextYVel,
           z: forwardZ * speedRef.current,
         },
         true
@@ -200,17 +259,47 @@ export default function PlayerController({
       );
     }
 
-    const translation = body.translation();
-    // Respawn back to spawn clearing if player drives off the island / platform edge
+    // Respawn back to spawn clearing if player falls off the island / platform edge
     if (translation.y < -12) {
       body.setTranslation({ x: 0, y: 2.2, z: 0 }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       playerYawRef.current = 0;
       speedRef.current = 0;
+      actualSpeedRef.current = 0;
       playerPosRef.current.set(0, 2.2, 0);
     } else {
       playerPosRef.current.set(translation.x, translation.y, translation.z);
     }
+
+    // Smoothly pitch & roll visual vehicle mesh to match terrain slope under wheels
+    if (tiltGroupRef.current) {
+      const yaw = playerYawRef.current;
+      const fx = -Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      const rx = Math.cos(yaw);
+      const rz = -Math.sin(yaw);
+
+      const hFront = getTerrainHeight(translation.x + fx * 1.25, translation.z + fz * 1.25);
+      const hBack = getTerrainHeight(translation.x - fx * 1.25, translation.z - fz * 1.25);
+      const hLeft = getTerrainHeight(translation.x - rx * 0.9, translation.z - rz * 0.9);
+      const hRight = getTerrainHeight(translation.x + rx * 0.9, translation.z + rz * 0.9);
+
+      const targetPitch = grounded ? Math.atan2(hFront - hBack, 2.5) : 0;
+      const targetRoll = grounded ? Math.atan2(hLeft - hRight, 1.8) : 0;
+      const blend = Math.min(1, dt * 10);
+      tiltGroupRef.current.rotation.x += (targetPitch - tiltGroupRef.current.rotation.x) * blend;
+      tiltGroupRef.current.rotation.z += (targetRoll - tiltGroupRef.current.rotation.z) * blend;
+    }
+
+    // Use ACTUAL Rapier linear velocity for HUD, wheels, trails, camera FOV & audio
+    const postVel = body.linvel();
+    const actualSpeed = Math.hypot(postVel.x, postVel.z);
+    actualSpeedRef.current = actualSpeed * (speedRef.current < 0 ? -1 : 1);
+    playerSpeedRef.current = actualSpeed;
+    worldLiveState.speed = actualSpeed;
+    worldLiveState.boosting = keysRef.current.has('shift') || worldStore.mobileInput.boost;
+    worldLiveState.grounded = grounded;
+    worldLiveState.inWater = inWater;
 
     // Throttled readout update (~5 Hz) to avoid React re-renders per frame
     if (onReadout && state.clock.elapsedTime - lastReadoutAtRef.current > 0.2) {
@@ -220,7 +309,7 @@ export default function PlayerController({
         x: translation.x,
         z: translation.z,
         headingDeg: (heading + 360) % 360,
-        speed: Math.abs(speedRef.current),
+        speed: actualSpeed,
       });
     }
   });
@@ -233,11 +322,11 @@ export default function PlayerController({
     if (now - lastCollisionAtRef.current < 180) return;
     lastCollisionAtRef.current = now;
 
-    const impactSpeed = Math.abs(speedRef.current);
-    const intensity = Math.max(0.18, Math.min(1, impactSpeed / MAX_SPEED));
+    const impactSpeed = Math.abs(actualSpeedRef.current);
+    const intensity = Math.max(0.18, Math.min(1, impactSpeed / BOOST_SPEED));
 
     // Gentle bounce-back feel instead of sticking/phasing
-    speedRef.current = -speedRef.current * 0.32;
+    speedRef.current = -speedRef.current * 0.3;
 
     // Haptic feedback on supported mobile/touch devices
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -256,7 +345,7 @@ export default function PlayerController({
       ref={rigidBodyRef}
       type="dynamic"
       colliders={false}
-      position={[0, 1.0, 0]}
+      position={[0, 0.2, 0]}
       mass={1}
       linearDamping={0.4}
       angularDamping={1}
@@ -264,13 +353,16 @@ export default function PlayerController({
       canSleep={false}
       onCollisionEnter={handleCollision}
     >
-      <CuboidCollider args={[0.9, 0.7, 1.4]} position={[0, 0.7, 0]} />
-      {/* Both vehicles stay mounted inside the same RigidBody — zero reset on theme switch */}
-      <group visible={isNature}>
-        <Rover speedRef={speedRef} />
-      </group>
-      <group visible={!isNature}>
-        <HoverBike />
+      {/* Collider bottom sits flush at y = 0 matching tire bottoms */}
+      <CuboidCollider args={[0.92, 0.72, 1.55]} position={[0, 0.72, 0]} />
+      {/* Visual tilt wrapper aligns vehicle pitch/roll to terrain slope */}
+      <group ref={tiltGroupRef}>
+        <group visible={isNature}>
+          <Rover speedRef={actualSpeedRef} steerRef={steerRef} />
+        </group>
+        <group visible={!isNature}>
+          <HoverBike speedRef={actualSpeedRef} steerRef={steerRef} />
+        </group>
       </group>
     </RigidBody>
   );

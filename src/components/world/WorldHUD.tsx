@@ -22,9 +22,11 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
   const openPanel = useWorldStore((state) => state.openPanel);
   const visitedZones = useWorldStore((state) => state.visitedZones);
   const soundEnabled = useWorldStore((state) => state.soundEnabled);
+  const introActive = useWorldStore((state) => state.introActive);
   const setOpenPanel = useWorldStore((state) => state.setOpenPanel);
   const markZoneVisited = useWorldStore((state) => state.markZoneVisited);
   const toggleSound = useWorldStore((state) => state.toggleSound);
+  const setIntroActive = useWorldStore((state) => state.setIntroActive);
 
   const activeZoneInfo = activeZone
     ? WORLD_ZONES.find((z) => z.id === activeZone) ?? null
@@ -152,8 +154,21 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
         })}
       </nav>
 
+      {/* Skip intro flyover button */}
+      {introActive && (
+        <div className="pointer-events-auto self-center">
+          <button
+            type="button"
+            onClick={() => setIntroActive(false)}
+            className="btn-cyber-secondary min-h-10 cursor-pointer px-5 py-2 text-xs backdrop-blur-lg"
+          >
+            Skip Intro
+          </button>
+        </div>
+      )}
+
       {/* Proximity interaction prompt */}
-      {activeZoneInfo && !openPanel && (
+      {activeZoneInfo && !openPanel && !introActive && (
         <div className="pointer-events-auto self-center">
           <button
             type="button"
@@ -185,8 +200,11 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
             </p>
             <p className="mt-1">
               <span className="font-mono text-[var(--accent-cyan)]">WASD / Arrows</span> Drive ·{' '}
-              <span className="font-mono text-[var(--accent-cyan)]">E</span> Open Zone ·{' '}
-              <span className="font-mono text-[var(--accent-cyan)]">T</span> Switch Theme
+              <span className="font-mono text-[var(--accent-cyan)]">Shift</span> Boost ·{' '}
+              <span className="font-mono text-[var(--accent-cyan)]">Space</span> Jump ·{' '}
+              <span className="font-mono text-[var(--accent-cyan)]">Drag</span> Look ·{' '}
+              <span className="font-mono text-[var(--accent-cyan)]">E</span> Open ·{' '}
+              <span className="font-mono text-[var(--accent-cyan)]">T</span> Theme
             </p>
           </div>
 

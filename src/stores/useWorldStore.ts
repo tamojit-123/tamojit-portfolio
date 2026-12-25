@@ -5,6 +5,13 @@ export interface MobileInput {
   turn: number;
 }
 
+export interface MobileInput {
+  forward: number;
+  turn: number;
+  boost: boolean;
+  jump: boolean;
+}
+
 export interface CollisionEvent {
   id: number;
   intensity: number; // 0.1 to 1.0
@@ -26,6 +33,7 @@ interface WorldState {
   lastCollision: CollisionEvent | null;
   teleportZoneId: string | null;
   teleportTarget: TeleportTarget | null;
+  introActive: boolean;
   setActiveZone: (zone: string | null) => void;
   setOpenPanel: (panel: string | null) => void;
   markZoneVisited: (zone: string) => void;
@@ -38,6 +46,7 @@ interface WorldState {
   executeTeleport: (target: TeleportTarget) => void;
   clearTeleportTarget: () => void;
   finishTeleport: () => void;
+  setIntroActive: (active: boolean) => void;
   resetWorld: () => void;
 }
 
@@ -45,11 +54,12 @@ export const useWorldStore = create<WorldState>((set) => ({
   activeZone: null,
   openPanel: null,
   visitedZones: [],
-  mobileInput: { forward: 0, turn: 0 },
+  mobileInput: { forward: 0, turn: 0, boost: false, jump: false },
   soundEnabled: false,
   lastCollision: null,
   teleportZoneId: null,
   teleportTarget: null,
+  introActive: true,
 
   setActiveZone: (zone) => set({ activeZone: zone }),
 
@@ -67,10 +77,12 @@ export const useWorldStore = create<WorldState>((set) => ({
       mobileInput: {
         forward: input.forward ?? state.mobileInput.forward,
         turn: input.turn ?? state.mobileInput.turn,
+        boost: input.boost ?? state.mobileInput.boost,
+        jump: input.jump ?? state.mobileInput.jump,
       },
     })),
 
-  resetMobileInput: () => set({ mobileInput: { forward: 0, turn: 0 } }),
+  resetMobileInput: () => set({ mobileInput: { forward: 0, turn: 0, boost: false, jump: false } }),
 
   toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
 
@@ -92,15 +104,18 @@ export const useWorldStore = create<WorldState>((set) => ({
 
   finishTeleport: () => set({ teleportZoneId: null }),
 
+  setIntroActive: (active) => set({ introActive: active }),
+
   resetWorld: () =>
     set({
       activeZone: null,
       openPanel: null,
       visitedZones: [],
-      mobileInput: { forward: 0, turn: 0 },
+      mobileInput: { forward: 0, turn: 0, boost: false, jump: false },
       soundEnabled: false,
       lastCollision: null,
       teleportZoneId: null,
       teleportTarget: null,
+      introActive: true,
     }),
 }));
