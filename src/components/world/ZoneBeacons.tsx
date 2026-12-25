@@ -45,6 +45,9 @@ export default function ZoneBeacons({ playerPosRef }: ZoneBeaconsProps) {
       store.setActiveZone(nearest);
       if (nearest) {
         store.markZoneVisited(nearest);
+        if (!store.introActive) {
+          store.setOpenPanel(nearest);
+        }
       }
     }
 
@@ -66,7 +69,7 @@ export default function ZoneBeacons({ playerPosRef }: ZoneBeaconsProps) {
         return (
           <group
             key={zone.id}
-            position={[zone.position[0], 0, zone.position[1]]}
+            position={[zone.position[0], zone.elevation, zone.position[1]]}
             onClick={() => useWorldStore.getState().setOpenPanel(zone.id)}
           >
             {/* Outer interaction ring on the ground */}

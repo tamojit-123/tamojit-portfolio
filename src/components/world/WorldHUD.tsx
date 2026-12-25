@@ -1,15 +1,20 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FaArrowLeft, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
+import { FaArrowLeft, FaClock, FaFlagCheckered, FaGem, FaMoon, FaSun, FaTrophy, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import ThemeToggle from '@/components/theme/ThemeToggle';
+import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
+import { ACHIEVEMENTS, TOTAL_CHECKPOINTS, TOTAL_COLLECTIBLES, useGameStore } from '@/stores/useGameStore';
 import type { PlayerReadout } from './PlayerController';
 import PortfolioPanel from './PortfolioPanel';
 import AudioManager from './AudioManager';
 import TouchControls from './TouchControls';
 import MiniRadar from './MiniRadar';
+import FastTravelOverlay from './FastTravelOverlay';
+import GameToast from './GameToast';
+import AchievementsPanel from './AchievementsPanel';
 import { WORLD_ZONES } from './worldZones';
 
 interface WorldHUDProps {
@@ -17,49 +22,41 @@ interface WorldHUDProps {
 }
 
 export default function WorldHUD({ readout }: WorldHUDProps) {
-  const activeZone = useWorldStore((state) => state.activeZone);
   const openPanel = useWorldStore((state) => state.openPanel);
   const visitedZones = useWorldStore((state) => state.visitedZones);
   const soundEnabled = useWorldStore((state) => state.soundEnabled);
+  const introActive = useWorldStore((state) => state.introActive);
+  const dayPhase = useWorldStore((state) => state.dayPhase);
+  const theme = useThemeStore((state) => state.theme);
+  const collectedCount = useGameStore((state) => state.collectedIds.length);
+  const raceActive = useGameStore((state) => state.raceActive);
+  const raceStartAt = useGameStore((state) => state.raceStartAt);
+  const raceCheckpoint = useGameStore((state) => state.raceCheckpoint);
+  const bestTime = useGameStore((state) => state.bestTimes[theme]);
+  const unlockedCount = useGameStore((state) => state.unlockedAchievements.length);
+  const setAchievementsOpen = useGameStore((state) => state.setAchievementsOpen);
+  const unlockAchievement = useGameStore((state) => state.unlockAchievement);
+  const cancelRace = useGameStore((state) => state.cancelRace);
   const setOpenPanel = useWorldStore((state) => state.setOpenPanel);
   const markZoneVisited = useWorldStore((state) => state.markZoneVisited);
   const toggleSound = useWorldStore((state) => state.toggleSound);
+  const setIntroActive = useWorldStore((state) => state.setIntroActive);
+  const cycleDayPhase = useWorldStore((state) => state.cycleDayPhase);
 
-  const activeZoneInfo = activeZone
-    ? WORLD_ZONES.find((z) => z.id === activeZone) ?? null
-    : null;
+  const [elapsedMs, setElapsedMs] = useState(0);
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
-      const target = event.target;
-      const isTextInput =
-        target instanceof HTMLElement &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable);
-      if (isTextInput) return;
+    if (!raceActive || !raceStartAt) return;
+    const id = window.setInterval(() => {
+      setElapsedMs(Date.now() - raceStartAt);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [raceActive, raceStartAt]);
 
-      const isE = event.key.toLowerCase() === 'e' || event.code === 'KeyE';
-      const isEnter = event.key === 'Enter';
-      const isInteractiveEl =
-        target instanceof HTMLElement &&
-        (target.tagName === 'BUTTON' || target.tagName === 'A');
-
-      // Always allow E outside text inputs (even when a HUD button is focused)
-      if (!isE && !(isEnter && !isInteractiveEl)) return;
-
-      const store = useWorldStore.getState();
-      if (store.activeZone && !store.openPanel) {
-        event.preventDefault();
-        store.markZoneVisited(store.activeZone);
-        store.setOpenPanel(store.activeZone);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useEffect(() => {
+    if (visitedZones.length >= 1) unlockAchievement('first-steps');
+    if (visitedZones.length >= WORLD_ZONES.length) unlockAchievement('portfolio-tour');
+  }, [visitedZones.length, unlockAchievement]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
@@ -110,6 +107,60 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
           <span className="hidden rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg sm:inline-flex">
             {visitedZones.length}/{WORLD_ZONES.length}
           </span>
+          <span
+            title="Collectibles found"
+            className="hidden items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg sm:inline-flex"
+          >
+            <FaGem aria-hidden="true" className="text-[var(--accent-cyan)]" />
+            {collectedCount}/{TOTAL_COLLECTIBLES}
+          </span>
+          <button
+            type="button"
+            onClick={() => setAchievementsOpen(true)}
+            aria-label={`Achievements: ${unlockedCount} of ${ACHIEVEMENTS.length}`}
+            title="Achievements"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--text-primary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)]"
+          >
+            <FaTrophy aria-hidden="true" className="text-amber-300" />
+            <span>{unlockedCount}/{ACHIEVEMENTS.length}</span>
+          </button>
+          {raceActive ? (
+            <button
+              type="button"
+              onClick={cancelRace}
+              title="Click to cancel time trial"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-cyan)]/70 bg-[var(--surface)] px-3 font-mono text-xs text-[var(--accent-cyan)] backdrop-blur-lg"
+            >
+              <FaFlagCheckered aria-hidden="true" />
+              {((elapsedMs || 0) / 1000).toFixed(1)}s · {raceCheckpoint}/{TOTAL_CHECKPOINTS}
+            </button>
+          ) : bestTime !== undefined ? (
+            <span
+              title={`Best ${theme} time`}
+              className="hidden items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg md:inline-flex"
+            >
+              <FaFlagCheckered aria-hidden="true" className="text-amber-300" />
+              {(bestTime / 1000).toFixed(1)}s
+            </span>
+          ) : null}
+          {theme === 'nature' && (
+            <button
+              type="button"
+              onClick={cycleDayPhase}
+              aria-label={`Time of day: ${dayPhase}. Click to cycle.`}
+              title={`Time of day: ${dayPhase}`}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-medium capitalize text-[var(--text-primary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)]"
+            >
+              {dayPhase === 'night' ? (
+                <FaMoon aria-hidden="true" className="text-[var(--accent-cyan)]" />
+              ) : dayPhase === 'auto' ? (
+                <FaClock aria-hidden="true" className="text-[var(--accent-cyan)]" />
+              ) : (
+                <FaSun aria-hidden="true" className="text-amber-300" />
+              )}
+              <span className="hidden sm:inline">{dayPhase}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleSound}
@@ -151,21 +202,30 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
         })}
       </nav>
 
-      {/* Proximity interaction prompt */}
-      {activeZoneInfo && !openPanel && (
+      {/* Skip intro flyover button */}
+      {introActive && (
         <div className="pointer-events-auto self-center">
           <button
             type="button"
-            onClick={() => setOpenPanel(activeZoneInfo.id)}
-            className="btn-cyber min-h-11 px-5 py-2.5 text-xs backdrop-blur-lg"
+            onClick={() => setIntroActive(false)}
+            className="btn-cyber-secondary min-h-10 cursor-pointer px-5 py-2 text-xs backdrop-blur-lg"
           >
-            Press E · Explore {activeZoneInfo.label}
+            Skip Intro
           </button>
         </div>
       )}
 
       {/* Slide-over portfolio panel (stays open across theme switches) */}
       <PortfolioPanel />
+
+      {/* Fast travel fade transition */}
+      <FastTravelOverlay />
+
+      {/* Discovery & race notifications */}
+      <GameToast />
+
+      {/* Achievements trophy checklist */}
+      <AchievementsPanel />
 
       {/* Ambient procedural audio */}
       <AudioManager />
@@ -181,8 +241,10 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
             </p>
             <p className="mt-1">
               <span className="font-mono text-[var(--accent-cyan)]">WASD / Arrows</span> Drive ·{' '}
-              <span className="font-mono text-[var(--accent-cyan)]">E</span> Open Zone ·{' '}
-              <span className="font-mono text-[var(--accent-cyan)]">T</span> Switch Theme
+              <span className="font-mono text-[var(--accent-cyan)]">Shift</span> Boost ·{' '}
+              <span className="font-mono text-[var(--accent-cyan)]">Space</span> Jump ·{' '}
+              <span className="font-mono text-[var(--accent-cyan)]">Drag</span> Look ·{' '}
+              <span className="font-mono text-[var(--accent-cyan)]">T</span> Theme
             </p>
           </div>
 
