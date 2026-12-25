@@ -35,8 +35,13 @@ export default function ZoneBeacons({ playerPosRef }: ZoneBeaconsProps) {
 
     // Only write to Zustand store when active zone actually changes
     if (nearest !== lastActiveRef.current) {
+      const leavingZone = lastActiveRef.current;
       lastActiveRef.current = nearest;
       const store = useWorldStore.getState();
+      // Auto-close the zone popup when driving out of that zone
+      if (leavingZone && store.openPanel === leavingZone) {
+        store.setOpenPanel(null);
+      }
       store.setActiveZone(nearest);
       if (nearest) {
         store.markZoneVisited(nearest);
