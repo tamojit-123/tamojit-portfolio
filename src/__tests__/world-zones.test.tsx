@@ -1,0 +1,43 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import PortfolioPanel from '@/components/world/PortfolioPanel';
+import { WORLD_HALF_SIZE } from '@/components/world/Terrain';
+import { WORLD_ZONES } from '@/components/world/worldZones';
+import { useThemeStore } from '@/stores/useThemeStore';
+import { useWorldStore } from '@/stores/useWorldStore';
+
+describe('worldZones', () => {
+  it('defines 6 unique zones inside the world bounds', () => {
+    expect(WORLD_ZONES).toHaveLength(6);
+    const ids = new Set(WORLD_ZONES.map((z) => z.id));
+    expect(ids.size).toBe(6);
+
+    for (const zone of WORLD_ZONES) {
+      expect(Math.abs(zone.position[0])).toBeLessThan(WORLD_HALF_SIZE - zone.radius);
+      expect(Math.abs(zone.position[1])).toBeLessThan(WORLD_HALF_SIZE - zone.radius);
+    }
+  });
+});
+
+describe('PortfolioPanel', () => {
+  beforeEach(() => {
+    useWorldStore.getState().resetWorld();
+    useThemeStore.setState({ theme: 'tron', isTransitioning: false, targetTheme: null });
+  });
+
+  it('renders project data and remains open across theme switches', () => {
+    useWorldStore.getState().setOpenPanel('projects');
+    const { rerender } = render(<PortfolioPanel />);
+
+    expect(screen.getByRole('dialog', { name: /selected projects/i })).toBeInTheDocument();
+    expect(screen.getByText('Project Context Map MCP')).toBeInTheDocument();
+
+    // Simulate theme switch completing — openPanel must remain open
+    useThemeStore.setState({ theme: 'nature' });
+    rerender(<PortfolioPanel />);
+    expect(screen.getByRole('dialog', { name: /selected projects/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /close panel/i }));
+    expect(useWorldStore.getState().openPanel).toBeNull();
+  });
+});

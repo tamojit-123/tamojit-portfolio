@@ -9,6 +9,9 @@ import { useThemeStore } from '@/stores/useThemeStore';
 import Terrain from './Terrain';
 import PlayerController, { type PlayerReadout } from './PlayerController';
 import CameraRig from './CameraRig';
+import NatureProps from './environments/NatureProps';
+import TronProps from './environments/TronProps';
+import ZoneBeacons from './ZoneBeacons';
 
 interface WorldCanvasProps {
   onReadout?: (readout: PlayerReadout) => void;
@@ -95,6 +98,9 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
           {/* Single persistent Physics world — never keyed on theme */}
           <Physics gravity={[0, -20, 0]} paused={pageHidden}>
             <Terrain />
+            <NatureProps visible={isNature} />
+            <TronProps visible={!isNature} />
+            <ZoneBeacons playerPosRef={playerPosRef} />
             <PlayerController
               playerPosRef={playerPosRef}
               playerYawRef={playerYawRef}
