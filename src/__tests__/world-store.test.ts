@@ -46,6 +46,8 @@ describe('useWorldStore', () => {
   });
 
   it('tracks introActive state cleanly', () => {
+    expect(useWorldStore.getState().introActive).toBe(false);
+    useWorldStore.getState().setIntroActive(true);
     expect(useWorldStore.getState().introActive).toBe(true);
     useWorldStore.getState().setIntroActive(false);
     expect(useWorldStore.getState().introActive).toBe(false);

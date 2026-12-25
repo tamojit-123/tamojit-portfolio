@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
+import { HOVER_BIKE_METRICS } from './vehicleMetrics';
+
 interface HoverBikeProps {
   speedRef: React.MutableRefObject<number>;
   steerRef: React.MutableRefObject<number>;
@@ -98,13 +100,14 @@ export default function HoverBike({ speedRef, steerRef }: HoverBikeProps) {
 
   return (
     <group>
-      {/* Grounded glowing cyan under-shadow */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+      {/* Ground-locked glowing cyan under-shadow above Tron spawn ring */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, HOVER_BIKE_METRICS.shadowY, 0]}>
         <circleGeometry args={[1.95, 32]} />
-        <meshBasicMaterial color="#00f5ff" transparent opacity={0.2} depthWrite={false} />
+        <meshBasicMaterial color="#00f5ff" transparent opacity={0.22} depthWrite={false} />
       </mesh>
 
-      <group ref={leanRef}>
+      {/* Apply exact model-origin + riding hover clearance offset */}
+      <group ref={leanRef} position={[0, HOVER_BIKE_METRICS.visualOffsetY, 0]}>
         {/* Main sculpted curved fairing body */}
         <mesh geometry={shellGeo} castShadow receiveShadow>
           <meshStandardMaterial color="#070c18" roughness={0.14} metalness={0.94} />

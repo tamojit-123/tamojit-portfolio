@@ -61,7 +61,7 @@ export const useWorldStore = create<WorldState>((set) => ({
   lastCollision: null,
   teleportZoneId: null,
   teleportTarget: null,
-  introActive: true,
+  introActive: false,
   dayPhase: 'day',
 
   setActiveZone: (zone) => set({ activeZone: zone }),
@@ -127,7 +127,7 @@ export const useWorldStore = create<WorldState>((set) => ({
       lastCollision: null,
       teleportZoneId: null,
       teleportTarget: null,
-      introActive: true,
+      introActive: false,
       dayPhase: 'day',
     }),
 }));

@@ -4,12 +4,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
+import { ROVER_METRICS, ROVER_WHEEL_RADIUS } from './vehicleMetrics';
+
 interface RoverProps {
   speedRef: React.MutableRefObject<number>;
   steerRef: React.MutableRefObject<number>;
 }
 
-const WHEEL_RADIUS = 0.43;
+const WHEEL_RADIUS = ROVER_WHEEL_RADIUS;
 const WHEEL_POSITIONS: Array<{ pos: [number, number, number]; front: boolean; side: number }> = [
   { pos: [-0.98, WHEEL_RADIUS, -1.2], front: true, side: -1 },
   { pos: [0.98, WHEEL_RADIUS, -1.2], front: true, side: 1 },
@@ -93,8 +95,8 @@ export default function Rover({ speedRef, steerRef }: RoverProps) {
 
   return (
     <group>
-      {/* Soft grounded contact shadow */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+      {/* Soft grounded contact shadow above spawn stone plaza */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, ROVER_METRICS.shadowY, 0]}>
         <circleGeometry args={[2.05, 32]} />
         <meshBasicMaterial color="#09120c" transparent opacity={0.44} depthWrite={false} />
       </mesh>

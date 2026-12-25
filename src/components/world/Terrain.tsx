@@ -66,7 +66,7 @@ export default function Terrain() {
   const theme = useThemeStore((state) => state.theme);
   const isNature = theme === 'nature';
 
-  const { heightfieldData, terrainGeometry, roadCurves } = useMemo(() => {
+  const { heightfieldData, terrainGeometry, roadCurves, natureRoadCurves } = useMemo(() => {
     const heights = buildHeightfieldData();
 
     const geo = new THREE.PlaneGeometry(
@@ -112,7 +112,22 @@ export default function Terrain() {
       return new THREE.CatmullRomCurve3(pts);
     });
 
-    return { heightfieldData: heights, terrainGeometry: geo, roadCurves: curves };
+    // Nature dirt road ribbons begin at the outer edge of the stone spawn plaza
+    // and compensate for the vertical squash scale so every road hugs real hills.
+    const natureRoadYScale = 0.014;
+    const natCurves = WORLD_ZONES.map((_, i) => {
+      const pts = getRoadPoints(i, 28)
+        .filter(([x, , z]) => Math.hypot(x, z) >= 5.8)
+        .map(([x, y, z]) => new THREE.Vector3(x, (y + 0.015) / natureRoadYScale, z));
+      return new THREE.CatmullRomCurve3(pts);
+    });
+
+    return {
+      heightfieldData: heights,
+      terrainGeometry: geo,
+      roadCurves: curves,
+      natureRoadCurves: natCurves,
+    };
   }, []);
 
   const tronMaterial = useMemo(() => {
@@ -183,9 +198,9 @@ export default function Terrain() {
           <meshStandardMaterial color="#8f7e63" roughness={0.92} />
         </mesh>
 
-        {/* Visible sculpted dirt/stone road ribbons connecting spawn to all 6 zones */}
-        {roadCurves.map((curve, i) => (
-          <mesh key={`nat-road-${i}`} scale={[1, 0.06, 1]} receiveShadow>
+        {/* Visible sculpted dirt/stone road ribbons connecting outer plaza edge to all 6 zones */}
+        {natureRoadCurves.map((curve, i) => (
+          <mesh key={`nat-road-${i}`} scale={[1, 0.014, 1]} receiveShadow>
             <tubeGeometry args={[curve, 36, 2.5, 6, false]} />
             <meshStandardMaterial color="#9e8765" roughness={0.96} />
           </mesh>
