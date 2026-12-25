@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { FaCheckCircle, FaTimes, FaTrophy } from 'react-icons/fa';
 import { ACHIEVEMENTS, useGameStore } from '@/stores/useGameStore';
 
@@ -8,12 +9,29 @@ export default function AchievementsPanel() {
   const unlocked = useGameStore((state) => state.unlockedAchievements);
   const setOpen = useGameStore((state) => state.setAchievementsOpen);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, setOpen]);
+
   if (!open) return null;
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
+    <div
+      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setOpen(false);
+      }}
+    >
       <div
         role="dialog"
+        aria-modal="true"
         aria-label="Achievements"
         className="panel w-full max-w-md border border-[var(--line-strong)] p-6 shadow-2xl"
       >

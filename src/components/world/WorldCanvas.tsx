@@ -20,6 +20,7 @@ import TronPostFX from './environments/TronPostFX';
 import WorldInteractions from './environments/WorldInteractions';
 import CollectiblesAndRace from './environments/CollectiblesAndRace';
 import TamojitLetters from './environments/TamojitLetters';
+import MiniGames from './environments/MiniGames';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
 import WaterEffects from './WaterEffects';
@@ -173,6 +174,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
             <WorldInteractions isNature={isNature} />
             <CollectiblesAndRace playerPosRef={playerPosRef} />
             <TamojitLetters isNature={isNature} />
+            <MiniGames isNature={isNature} playerPosRef={playerPosRef} />
             <ZoneBeacons playerPosRef={playerPosRef} />
             <WaterEffects
               playerPosRef={playerPosRef}

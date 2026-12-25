@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, TOTAL_CHECKPOINTS, TOTAL_COLLECTIBLES, useGameStore } from '@/stores/useGameStore';
+import {
+  ACHIEVEMENTS,
+  TOTAL_BOWLING_PINS,
+  TOTAL_CHECKPOINTS,
+  TOTAL_COLLECTIBLES,
+  useGameStore,
+} from '@/stores/useGameStore';
 
 describe('useGameStore', () => {
   beforeEach(() => {
@@ -46,5 +52,19 @@ describe('useGameStore', () => {
     expect(store.unlockAchievement('letter-wrecker')).toBe(false);
     expect(store.unlockAchievement('non-existent')).toBe(false);
     expect(useGameStore.getState().unlockedAchievements).toEqual(['letter-wrecker']);
+  });
+
+  it('tracks per-theme best jump distance and bowling strikes', () => {
+    const store = useGameStore.getState();
+    expect(store.recordJump(2.0, 0.2, 'nature')).toBe(false);
+    expect(store.recordJump(14.6, 1.1, 'nature')).toBe(true);
+    expect(store.recordJump(11.2, 0.9, 'nature')).toBe(false);
+    expect(useGameStore.getState().bestJumpMeters.nature).toBe(14.6);
+
+    store.setBowlingKnocked(TOTAL_BOWLING_PINS);
+    expect(useGameStore.getState().bowlingStrikes).toBe(1);
+    store.resetBowlingPins();
+    expect(useGameStore.getState().bowlingKnocked).toBe(0);
+    expect(useGameStore.getState().bowlingResetKey).toBe(1);
   });
 });
