@@ -10,11 +10,14 @@ interface WorldState {
   openPanel: string | null;
   visitedZones: string[];
   mobileInput: MobileInput;
+  soundEnabled: boolean;
   setActiveZone: (zone: string | null) => void;
   setOpenPanel: (panel: string | null) => void;
   markZoneVisited: (zone: string) => void;
   setMobileInput: (input: Partial<MobileInput>) => void;
   resetMobileInput: () => void;
+  toggleSound: () => void;
+  setSoundEnabled: (enabled: boolean) => void;
   resetWorld: () => void;
 }
 
@@ -23,6 +26,7 @@ export const useWorldStore = create<WorldState>((set) => ({
   openPanel: null,
   visitedZones: [],
   mobileInput: { forward: 0, turn: 0 },
+  soundEnabled: false,
 
   setActiveZone: (zone) => set({ activeZone: zone }),
 
@@ -45,11 +49,16 @@ export const useWorldStore = create<WorldState>((set) => ({
 
   resetMobileInput: () => set({ mobileInput: { forward: 0, turn: 0 } }),
 
+  toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
+
+  setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
+
   resetWorld: () =>
     set({
       activeZone: null,
       openPanel: null,
       visitedZones: [],
       mobileInput: { forward: 0, turn: 0 },
+      soundEnabled: false,
     }),
 }));
