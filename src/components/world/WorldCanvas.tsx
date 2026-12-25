@@ -17,6 +17,7 @@ import NatureWildlife from './environments/NatureWildlife';
 import TronProps from './environments/TronProps';
 import TronMegacity from './environments/TronMegacity';
 import TronPostFX from './environments/TronPostFX';
+import WorldInteractions from './environments/WorldInteractions';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
 import WaterEffects from './WaterEffects';
@@ -167,6 +168,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
             <NatureWildlife visible={isNature} />
             <TronProps visible={!isNature} />
             <TronMegacity visible={!isNature} />
+            <WorldInteractions isNature={isNature} />
             <ZoneBeacons playerPosRef={playerPosRef} />
             <WaterEffects
               playerPosRef={playerPosRef}
