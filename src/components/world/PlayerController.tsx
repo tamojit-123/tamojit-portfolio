@@ -1,19 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
-import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { getTerrainHeight } from './terrainHeight';
 import { WATER_LEVEL, worldLiveState } from './worldLiveState';
 import Rover from './vehicles/Rover';
-import HoverBike from './vehicles/HoverBike';
 import {
   getGroundedSpawnY,
   getSpawnPosition,
-  HOVER_BIKE_METRICS,
   ROVER_METRICS,
   SPAWN_X,
   SPAWN_Z,
@@ -66,15 +63,9 @@ export default function PlayerController({
   const lastJumpAtRef = useRef(0);
   const tempQuat = useRef(new THREE.Quaternion());
   const tempEuler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
-  const tempProj = useRef(new THREE.Vector3());
   const lastReadoutAtRef = useRef(0);
   const lastCollisionAtRef = useRef(0);
   const wasInWaterRef = useRef(false);
-
-  const theme = useThemeStore((state) => state.theme);
-  const setOriginResolver = useThemeStore((state) => state.setOriginResolver);
-  const isNature = theme === 'nature';
-  const { camera, gl } = useThree();
 
   // Keyboard listeners
   useEffect(() => {
@@ -114,23 +105,6 @@ export default function PlayerController({
     };
   }, []);
 
-  // Register player screen-space origin resolver so theme wipe starts at player
-  useEffect(() => {
-    setOriginResolver(() => {
-      const rect = gl.domElement.getBoundingClientRect();
-      tempProj.current.copy(playerPosRef.current);
-      tempProj.current.y += 1;
-      tempProj.current.project(camera);
-      const x = ((tempProj.current.x + 1) / 2) * rect.width + rect.left;
-      const y = ((-tempProj.current.y + 1) / 2) * rect.height + rect.top;
-      return { x, y };
-    });
-
-    return () => {
-      setOriginResolver(null);
-    };
-  }, [camera, gl, playerPosRef, setOriginResolver]);
-
   useFrame((state, delta) => {
     const body = rigidBodyRef.current;
     if (!body) return;
@@ -157,13 +131,12 @@ export default function PlayerController({
       worldStore.clearTeleportTarget();
     }
 
-    const isTransitioning = useThemeStore.getState().isTransitioning;
     const currentVel = body.linvel();
     const translation = body.translation();
 
     // Grounded & water checks against exact heightfield elevation
     const groundY = getTerrainHeight(translation.x, translation.z);
-    const inWater = useThemeStore.getState().theme === 'nature' && translation.y < WATER_LEVEL + 0.5;
+    const inWater = translation.y < WATER_LEVEL + 0.5;
     const waterDepth = inWater ? Math.max(0, WATER_LEVEL + 0.5 - translation.y) : 0;
     const onElevatedSurface = Math.abs(currentVel.y) < 1.1;
     const grounded =
@@ -176,12 +149,7 @@ export default function PlayerController({
     }
     wasInWaterRef.current = inWater;
 
-    if (isTransitioning) {
-      // Freeze velocity during 800ms wipe while preserving exact position & rotation
-      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-      speedRef.current = 0;
-      steerRef.current = 0;
-    } else {
+    {
       const keys = keysRef.current;
       const mobile = worldStore.mobileInput;
 
@@ -358,7 +326,6 @@ export default function PlayerController({
     useWorldStore.getState().triggerCollision(intensity);
   };
 
-  const metrics = isNature ? ROVER_METRICS : HOVER_BIKE_METRICS;
   const spawnPosition = useMemo(() => getSpawnPosition(), []);
 
   return (
@@ -374,20 +341,14 @@ export default function PlayerController({
       canSleep={false}
       onCollisionEnter={handleCollision}
     >
-      {/* Per-vehicle collider with bottom flush at RigidBody local y = 0 */}
+      {/* Rover collider with bottom flush at RigidBody local y = 0 */}
       <CuboidCollider
-        key={isNature ? 'rover-collider' : 'hoverbike-collider'}
-        args={metrics.colliderHalfExtents}
-        position={[0, metrics.colliderCenterY, 0]}
+        args={ROVER_METRICS.colliderHalfExtents}
+        position={[0, ROVER_METRICS.colliderCenterY, 0]}
       />
-      {/* Visual tilt wrapper aligns vehicle pitch/roll to terrain slope */}
+      {/* Visual tilt wrapper aligns Rover pitch/roll to terrain slope */}
       <group ref={tiltGroupRef}>
-        <group visible={isNature}>
-          <Rover speedRef={actualSpeedRef} steerRef={steerRef} />
-        </group>
-        <group visible={!isNature}>
-          <HoverBike speedRef={actualSpeedRef} steerRef={steerRef} />
-        </group>
+        <Rover speedRef={actualSpeedRef} steerRef={steerRef} />
       </group>
     </RigidBody>
   );

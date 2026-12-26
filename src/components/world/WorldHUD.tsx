@@ -2,11 +2,27 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FaArrowLeft, FaBowlingBall, FaClock, FaFlagCheckered, FaGem, FaMoon, FaRedo, FaSun, FaTrophy, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
-import ThemeToggle from '@/components/theme/ThemeToggle';
-import { useThemeStore } from '@/stores/useThemeStore';
+import {
+  FaArrowLeft,
+  FaBowlingBall,
+  FaClock,
+  FaFlagCheckered,
+  FaGem,
+  FaMoon,
+  FaRedo,
+  FaSun,
+  FaTrophy,
+  FaVolumeMute,
+  FaVolumeUp,
+} from 'react-icons/fa';
 import { useWorldStore } from '@/stores/useWorldStore';
-import { ACHIEVEMENTS, TOTAL_BOWLING_PINS, TOTAL_CHECKPOINTS, TOTAL_COLLECTIBLES, useGameStore } from '@/stores/useGameStore';
+import {
+  ACHIEVEMENTS,
+  TOTAL_BOWLING_PINS,
+  TOTAL_CHECKPOINTS,
+  TOTAL_COLLECTIBLES,
+  useGameStore,
+} from '@/stores/useGameStore';
 import type { PlayerReadout } from './PlayerController';
 import PortfolioPanel from './PortfolioPanel';
 import AudioManager from './AudioManager';
@@ -27,14 +43,15 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
   const soundEnabled = useWorldStore((state) => state.soundEnabled);
   const introActive = useWorldStore((state) => state.introActive);
   const dayPhase = useWorldStore((state) => state.dayPhase);
-  const theme = useThemeStore((state) => state.theme);
   const collectedCount = useGameStore((state) => state.collectedIds.length);
   const raceActive = useGameStore((state) => state.raceActive);
   const raceStartAt = useGameStore((state) => state.raceStartAt);
   const raceCheckpoint = useGameStore((state) => state.raceCheckpoint);
-  const bestTime = useGameStore((state) => state.bestTimes[theme]);
-  const bestJump = useGameStore((state) => state.bestJumpMeters[theme]);
+  const bestTime = useGameStore((state) => state.bestTimeMs);
+  const bestJump = useGameStore((state) => state.bestJumpMeters);
   const bowlingKnocked = useGameStore((state) => state.bowlingKnocked);
+  const bowlingScore = useGameStore((state) => state.bowlingScore);
+  const bowlingBestScore = useGameStore((state) => state.bowlingBestScore);
   const resetBowlingPins = useGameStore((state) => state.resetBowlingPins);
   const unlockedCount = useGameStore((state) => state.unlockedAchievements.length);
   const setAchievementsOpen = useGameStore((state) => state.setAchievementsOpen);
@@ -130,17 +147,17 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
           <button
             type="button"
             onClick={resetBowlingPins}
-            aria-label={`Bowling pins down: ${bowlingKnocked} of ${TOTAL_BOWLING_PINS}. Click to reset pins.`}
-            title="Reset west-lane bowling pins"
+            aria-label={`Bowling: ${bowlingKnocked} of ${TOTAL_BOWLING_PINS} pins down, score ${bowlingScore}, best ${bowlingBestScore}. Click to reset ball and pins.`}
+            title={`West-lane Bowling · Best: ${bowlingBestScore} (click to reset ball & pins)`}
             className="hidden h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text-primary)] lg:inline-flex"
           >
             <FaBowlingBall aria-hidden="true" className="text-[var(--accent-cyan)]" />
-            <span>{bowlingKnocked}/{TOTAL_BOWLING_PINS}</span>
-            {bowlingKnocked > 0 && <FaRedo aria-hidden="true" className="text-[10px]" />}
+            <span>{bowlingKnocked}/{TOTAL_BOWLING_PINS} · {bowlingScore}pt</span>
+            {(bowlingKnocked > 0 || bowlingScore > 0) && <FaRedo aria-hidden="true" className="text-[10px]" />}
           </button>
-          {bestJump !== undefined && bestJump > 0 && (
+          {bestJump !== null && bestJump > 0 && (
             <span
-              title={`Best ${theme} jump distance`}
+              title="Best jump distance"
               className="hidden rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg xl:inline-flex"
             >
               Jump {bestJump.toFixed(1)}m
@@ -156,33 +173,31 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
               <FaFlagCheckered aria-hidden="true" />
               {((elapsedMs || 0) / 1000).toFixed(1)}s · {raceCheckpoint}/{TOTAL_CHECKPOINTS}
             </button>
-          ) : bestTime !== undefined ? (
+          ) : bestTime !== null ? (
             <span
-              title={`Best ${theme} time`}
+              title="Best time trial"
               className="hidden items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg md:inline-flex"
             >
               <FaFlagCheckered aria-hidden="true" className="text-amber-300" />
               {(bestTime / 1000).toFixed(1)}s
             </span>
           ) : null}
-          {theme === 'nature' && (
-            <button
-              type="button"
-              onClick={cycleDayPhase}
-              aria-label={`Time of day: ${dayPhase}. Click to cycle.`}
-              title={`Time of day: ${dayPhase}`}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-medium capitalize text-[var(--text-primary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)]"
-            >
-              {dayPhase === 'night' ? (
-                <FaMoon aria-hidden="true" className="text-[var(--accent-cyan)]" />
-              ) : dayPhase === 'auto' ? (
-                <FaClock aria-hidden="true" className="text-[var(--accent-cyan)]" />
-              ) : (
-                <FaSun aria-hidden="true" className="text-amber-300" />
-              )}
-              <span className="hidden sm:inline">{dayPhase}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={cycleDayPhase}
+            aria-label={`Time of day: ${dayPhase}. Click to cycle.`}
+            title={`Time of day: ${dayPhase}`}
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-medium capitalize text-[var(--text-primary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)]"
+          >
+            {dayPhase === 'night' ? (
+              <FaMoon aria-hidden="true" className="text-[var(--accent-cyan)]" />
+            ) : dayPhase === 'auto' ? (
+              <FaClock aria-hidden="true" className="text-[var(--accent-cyan)]" />
+            ) : (
+              <FaSun aria-hidden="true" className="text-amber-300" />
+            )}
+            <span className="hidden sm:inline">{dayPhase}</span>
+          </button>
           <button
             type="button"
             onClick={toggleSound}
@@ -193,7 +208,6 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
           >
             {soundEnabled ? <FaVolumeUp aria-hidden="true" /> : <FaVolumeMute aria-hidden="true" />}
           </button>
-          <ThemeToggle />
         </div>
       </div>
 
@@ -224,7 +238,6 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
         })}
       </nav>
 
-      {/* Skip intro flyover button */}
       {introActive && (
         <div className="pointer-events-auto self-center">
           <button
@@ -237,19 +250,10 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
         </div>
       )}
 
-      {/* Slide-over portfolio panel (stays open across theme switches) */}
       <PortfolioPanel />
-
-      {/* Fast travel fade transition */}
       <FastTravelOverlay />
-
-      {/* Discovery & race notifications */}
       <GameToast />
-
-      {/* Achievements trophy checklist */}
       <AchievementsPanel />
-
-      {/* Ambient procedural audio */}
       <AudioManager />
 
       {/* Bottom bar */}
@@ -265,8 +269,7 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
               <span className="font-mono text-[var(--accent-cyan)]">WASD / Arrows</span> Drive ·{' '}
               <span className="font-mono text-[var(--accent-cyan)]">Shift</span> Boost ·{' '}
               <span className="font-mono text-[var(--accent-cyan)]">Space</span> Jump ·{' '}
-              <span className="font-mono text-[var(--accent-cyan)]">Drag</span> Look ·{' '}
-              <span className="font-mono text-[var(--accent-cyan)]">T</span> Theme
+              <span className="font-mono text-[var(--accent-cyan)]">Drag</span> Look
             </p>
           </div>
 

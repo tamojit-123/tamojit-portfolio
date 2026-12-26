@@ -4,7 +4,6 @@ import { isNearAnyZone } from './worldZones';
 
 export const TREE_COUNT = 210;
 export const ROCK_COUNT = 78;
-export const TOWER_COUNT = 96;
 
 export const CAMP_CENTER = { x: -34, z: 18, radius: 13 };
 export const LAKE_CENTER = { x: 42, z: 24, radius: 16 };
@@ -32,15 +31,6 @@ export interface RockObstacle {
   sz: number;
   rotY: number;
   variant: RockVariant;
-}
-
-export interface TowerObstacle {
-  x: number;
-  y: number;
-  z: number;
-  h: number;
-  w: number;
-  d: number;
 }
 
 const TREE_SPECIES_LIST: TreeSpecies[] = ['pine', 'pineTall', 'oak', 'default', 'plateau'];
@@ -128,29 +118,5 @@ function generateRocks(): RockObstacle[] {
   return items;
 }
 
-function generateTowers(): TowerObstacle[] {
-  const items: TowerObstacle[] = [];
-  let seed = 900;
-  while (items.length < TOWER_COUNT && seed < 5000) {
-    seed += 1;
-    const x = deterministicRange(seed * 4 + 1, -WORLD_HALF_SIZE + 14, WORLD_HALF_SIZE - 14);
-    const z = deterministicRange(seed * 4 + 2, -WORLD_HALF_SIZE + 14, WORLD_HALF_SIZE - 14);
-    if (isNearAnyZone(x, z, 10)) continue;
-    if (getDistanceToRoad(x, z) < 8.5) continue;
-    const y = getTerrainHeight(x, z);
-    if (y < -1.0) continue;
-    items.push({
-      x,
-      y,
-      z,
-      h: deterministicRange(seed * 4 + 3, 10, 38),
-      w: deterministicRange(seed * 4 + 4, 2.0, 4.4),
-      d: deterministicRange(seed * 4 + 5, 2.0, 4.4),
-    });
-  }
-  return items;
-}
-
 export const NATURE_TREES = generateTrees();
 export const NATURE_ROCKS = generateRocks();
-export const TRON_TOWERS = generateTowers();

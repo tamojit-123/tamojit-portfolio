@@ -21,17 +21,16 @@ describe('useGameStore', () => {
     expect(TOTAL_COLLECTIBLES).toBe(12);
   });
 
-  it('tracks sequential race checkpoints and saves best time per theme', () => {
+  it('tracks sequential race checkpoints and saves best time', () => {
     const store = useGameStore.getState();
-    const start = store.advanceCheckpoint(0, 'nature', 1000);
+    const start = store.advanceCheckpoint(0, 1000);
     expect(start.advanced).toBe(true);
     expect(useGameStore.getState().raceActive).toBe(true);
 
-    // Out-of-order gate is ignored
-    expect(useGameStore.getState().advanceCheckpoint(3, 'nature', 2000).advanced).toBe(false);
+    expect(useGameStore.getState().advanceCheckpoint(3, 2000).advanced).toBe(false);
 
     for (let i = 1; i < TOTAL_CHECKPOINTS; i++) {
-      const res = useGameStore.getState().advanceCheckpoint(i, 'nature', 1000 + i * 2000);
+      const res = useGameStore.getState().advanceCheckpoint(i, 1000 + i * 2000);
       expect(res.advanced).toBe(true);
       if (i === TOTAL_CHECKPOINTS - 1) {
         expect(res.finished).toBe(true);
@@ -40,7 +39,7 @@ describe('useGameStore', () => {
       }
     }
 
-    expect(useGameStore.getState().bestTimes.nature).toBe(10000);
+    expect(useGameStore.getState().bestTimeMs).toBe(10000);
     expect(useGameStore.getState().raceActive).toBe(false);
     expect(useGameStore.getState().unlockedAchievements).toContain('speed-demon');
   });
@@ -54,17 +53,23 @@ describe('useGameStore', () => {
     expect(useGameStore.getState().unlockedAchievements).toEqual(['letter-wrecker']);
   });
 
-  it('tracks per-theme best jump distance and bowling strikes', () => {
+  it('tracks best jump distance and bowling strikes', () => {
     const store = useGameStore.getState();
-    expect(store.recordJump(2.0, 0.2, 'nature')).toBe(false);
-    expect(store.recordJump(14.6, 1.1, 'nature')).toBe(true);
-    expect(store.recordJump(11.2, 0.9, 'nature')).toBe(false);
-    expect(useGameStore.getState().bestJumpMeters.nature).toBe(14.6);
+    expect(store.recordJump(2.0, 0.2)).toBe(false);
+    expect(store.recordJump(14.6, 1.1)).toBe(true);
+    expect(store.recordJump(11.2, 0.9)).toBe(false);
+    expect(useGameStore.getState().bestJumpMeters).toBe(14.6);
 
+    store.setBowlingKnocked(4);
+    expect(useGameStore.getState().bowlingScore).toBe(40);
     store.setBowlingKnocked(TOTAL_BOWLING_PINS);
+    expect(useGameStore.getState().bowlingScore).toBe(150);
+    expect(useGameStore.getState().bowlingBestScore).toBe(150);
     expect(useGameStore.getState().bowlingStrikes).toBe(1);
     store.resetBowlingPins();
     expect(useGameStore.getState().bowlingKnocked).toBe(0);
+    expect(useGameStore.getState().bowlingScore).toBe(0);
+    expect(useGameStore.getState().bowlingBestScore).toBe(150);
     expect(useGameStore.getState().bowlingResetKey).toBe(1);
   });
 });

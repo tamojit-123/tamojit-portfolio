@@ -10,19 +10,19 @@ const LETTERS = ['T', 'A', 'M', 'O', 'J', 'I', 'T'];
 const BASE_Z = 26;
 const SPACING = 2.6;
 
-function createLetterTexture(letter: string, isNature: boolean): THREE.CanvasTexture {
+function createLetterTexture(letter: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 320;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = isNature ? '#5c3a21' : '#081226';
+    ctx.fillStyle = '#5c3a21';
     ctx.fillRect(0, 0, 256, 320);
-    ctx.strokeStyle = isNature ? '#d4a373' : '#00f5ff';
+    ctx.strokeStyle = '#d4a373';
     ctx.lineWidth = 14;
     ctx.strokeRect(10, 10, 236, 300);
 
-    ctx.fillStyle = isNature ? '#fef3c7' : '#00f5ff';
+    ctx.fillStyle = '#fef3c7';
     ctx.font = 'bold 180px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -34,13 +34,10 @@ function createLetterTexture(letter: string, isNature: boolean): THREE.CanvasTex
   return tex;
 }
 
-export default function TamojitLetters({ isNature }: { isNature: boolean }) {
+export default function TamojitLetters() {
   const unlockAchievement = useGameStore((state) => state.unlockAchievement);
 
-  const textures = useMemo(
-    () => LETTERS.map((ch) => createLetterTexture(ch, isNature)),
-    [isNature]
-  );
+  const textures = useMemo(() => LETTERS.map((ch) => createLetterTexture(ch)), []);
 
   useEffect(() => {
     return () => {
@@ -55,7 +52,6 @@ export default function TamojitLetters({ isNature }: { isNature: boolean }) {
       {LETTERS.map((ch, i) => {
         const x = (i - (LETTERS.length - 1) / 2) * SPACING;
         const y = getTerrainHeight(x, BASE_Z) + 1.55;
-        const accent = i % 2 === 0 ? '#00f5ff' : '#ff6b1a';
         return (
           <RigidBody
             key={`letter-${ch}-${i}`}
@@ -74,14 +70,7 @@ export default function TamojitLetters({ isNature }: { isNature: boolean }) {
           >
             <mesh castShadow receiveShadow>
               <boxGeometry args={[1.9, 2.8, 0.85]} />
-              <meshStandardMaterial
-                map={textures[i]}
-                color={isNature ? '#ffffff' : '#e0f2fe'}
-                emissive={isNature ? '#000000' : accent}
-                emissiveIntensity={isNature ? 0 : 0.45}
-                roughness={isNature ? 0.85 : 0.2}
-                metalness={isNature ? 0.05 : 0.75}
-              />
+              <meshStandardMaterial map={textures[i]} color="#ffffff" roughness={0.85} metalness={0.05} />
             </mesh>
           </RigidBody>
         );

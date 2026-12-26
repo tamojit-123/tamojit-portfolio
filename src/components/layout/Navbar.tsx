@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FaBars, FaCube, FaTimes } from 'react-icons/fa';
-import ThemeToggle from '@/components/theme/ThemeToggle';
 
 const navLinks = [
   { name: 'About', href: '#about' },
@@ -83,7 +82,6 @@ export default function Navbar({ logo }: NavbarProps) {
         </div>
 
         <div className="hidden lg:flex shrink-0 items-center gap-2.5">
-          <ThemeToggle className="whitespace-nowrap" />
           <Link
             href="/world"
             className="btn-cyber-secondary min-h-10 whitespace-nowrap px-4 py-2 text-xs"
@@ -104,7 +102,6 @@ export default function Navbar({ logo }: NavbarProps) {
         </div>
 
         <div className="flex items-center gap-2 lg:hidden">
-          <ThemeToggle />
           <button
             className="rounded-2xl border border-white/10 bg-white/5 p-3 text-[var(--text-primary)]"
             onClick={() => setIsOpen(!isOpen)}

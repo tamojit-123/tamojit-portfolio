@@ -11,7 +11,6 @@ import { useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import portfolioData from '@/data/portfolio.json';
 import { deterministicRange } from '@/lib/deterministic';
-import { useThemeStore } from '@/stores/useThemeStore';
 
 const { skills } = portfolioData;
 
@@ -119,10 +118,8 @@ function NeuralConnections({ color }: { color: string }) {
 }
 
 export default function HeroScene() {
-  const theme = useThemeStore((state) => state.theme);
-  const isNature = theme === 'nature';
-  const primaryColor = isNature ? '#6ee7b7' : '#00f5ff';
-  const secondaryColor = isNature ? '#fbbf24' : '#bc13fe';
+  const primaryColor = '#6ee7b7';
+  const secondaryColor = '#fbbf24';
 
   return (
     <>

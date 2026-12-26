@@ -6,7 +6,6 @@ import { Suspense, useRef, useState, useEffect, useMemo } from 'react';
 import { EffectComposer, Bloom, Noise } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
-import { useThemeStore } from '@/stores/useThemeStore';
 
 import HeroScene from './HeroScene';
 import SkillsScene from './SkillsScene';
@@ -69,12 +68,10 @@ function ParticleField({ colorHex }: { colorHex: string }) {
 
 export default function GlobalBackground() {
   const [activeScene, setActiveScene] = useState<'hero' | 'skills' | 'projects' | 'none'>('hero');
-  const theme = useThemeStore((state) => state.theme);
-  const isNature = theme === 'nature';
-  const primaryLight = isNature ? '#fbbf24' : '#00f5ff';
-  const secondaryLight = isNature ? '#6ee7b7' : '#bc13fe';
-  const accentLight = isNature ? '#d97706' : '#ff4da6';
-  const particleColor = isNature ? '#bef264' : '#00f5ff';
+  const primaryLight = '#fbbf24';
+  const secondaryLight = '#6ee7b7';
+  const accentLight = '#d97706';
+  const particleColor = '#bef264';
 
   useEffect(() => {
     const sections: Array<{ id: string; scene: 'hero' | 'skills' | 'projects' }> = [
@@ -123,7 +120,7 @@ export default function GlobalBackground() {
         className="w-full h-full"
       >
         <Suspense fallback={null}>
-          <ambientLight intensity={isNature ? 0.25 : 0.1} />
+          <ambientLight intensity={0.25} />
           <pointLight position={[0, 10, 0]} intensity={0.6} color={primaryLight} />
 
           {/* Procedural environment avoids external HDRI CDN requests */}

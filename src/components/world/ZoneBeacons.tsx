@@ -3,7 +3,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type * as THREE from 'three';
-import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { WORLD_ZONES } from './worldZones';
 
@@ -12,11 +11,9 @@ interface ZoneBeaconsProps {
 }
 
 export default function ZoneBeacons({ playerPosRef }: ZoneBeaconsProps) {
-  const theme = useThemeStore((state) => state.theme);
   const activeZone = useWorldStore((state) => state.activeZone);
   const lastActiveRef = useRef<string | null>(null);
   const crystalRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const isNature = theme === 'nature';
 
   useFrame((state) => {
     const px = playerPosRef.current.x;
@@ -63,7 +60,7 @@ export default function ZoneBeacons({ playerPosRef }: ZoneBeaconsProps) {
   return (
     <group>
       {WORLD_ZONES.map((zone, index) => {
-        const color = isNature ? zone.natureColor : zone.tronColor;
+        const color = zone.color;
         const isActive = activeZone === zone.id;
 
         return (

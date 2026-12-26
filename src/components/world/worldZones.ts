@@ -15,8 +15,7 @@ export interface WorldZone {
   position: [number, number]; // [x, z] on the ground plane
   elevation: number; // terrain y height at zone center
   radius: number;
-  natureColor: string;
-  tronColor: string;
+  color: string;
 }
 
 const RAW_ZONES: Array<Omit<WorldZone, 'elevation'>> = [
@@ -26,8 +25,7 @@ const RAW_ZONES: Array<Omit<WorldZone, 'elevation'>> = [
     shortLabel: 'About',
     position: [0, -68],
     radius: 7.0,
-    natureColor: '#fbbf24',
-    tronColor: '#00f5ff',
+    color: '#fbbf24',
   },
   {
     id: 'experience',
@@ -35,8 +33,7 @@ const RAW_ZONES: Array<Omit<WorldZone, 'elevation'>> = [
     shortLabel: 'Experience',
     position: [82, -34],
     radius: 7.0,
-    natureColor: '#6ee7b7',
-    tronColor: '#ff6b1a',
+    color: '#6ee7b7',
   },
   {
     id: 'projects',
@@ -44,8 +41,7 @@ const RAW_ZONES: Array<Omit<WorldZone, 'elevation'>> = [
     shortLabel: 'Projects',
     position: [68, 66],
     radius: 7.0,
-    natureColor: '#f59e0b',
-    tronColor: '#00f5ff',
+    color: '#f59e0b',
   },
   {
     id: 'skills',
@@ -53,8 +49,7 @@ const RAW_ZONES: Array<Omit<WorldZone, 'elevation'>> = [
     shortLabel: 'Skills',
     position: [-74, 58],
     radius: 7.0,
-    natureColor: '#86efac',
-    tronColor: '#bc13fe',
+    color: '#86efac',
   },
   {
     id: 'education',
@@ -62,8 +57,7 @@ const RAW_ZONES: Array<Omit<WorldZone, 'elevation'>> = [
     shortLabel: 'Education',
     position: [-88, -28],
     radius: 7.0,
-    natureColor: '#fcd34d',
-    tronColor: '#38bdf8',
+    color: '#fcd34d',
   },
   {
     id: 'contact',
@@ -71,8 +65,7 @@ const RAW_ZONES: Array<Omit<WorldZone, 'elevation'>> = [
     shortLabel: 'Contact',
     position: [12, 102],
     radius: 7.0,
-    natureColor: '#a7f3d0',
-    tronColor: '#ff4da6',
+    color: '#a7f3d0',
   },
 ];
 

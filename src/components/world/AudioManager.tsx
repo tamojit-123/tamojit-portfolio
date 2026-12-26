@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useThemeStore } from '@/stores/useThemeStore';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { worldLiveState } from './worldLiveState';
 import { CAMP_CENTER, LAKE_CENTER, WATERFALL_POS } from './worldObstacles';
@@ -10,33 +9,20 @@ interface AudioGraph {
   ctx: AudioContext;
   masterGain: GainNode;
   natureGain: GainNode;
-  tronGain: GainNode;
-  // Physics-linked engine oscillators
   roverOsc: OscillatorNode;
   roverFilter: BiquadFilterNode;
   roverGain: GainNode;
-  bikeOsc: OscillatorNode;
-  bikeHarmonic: OscillatorNode;
-  bikeFilter: BiquadFilterNode;
-  bikeGain: GainNode;
-  // Proximity environmental audio (Nature)
   waterGain: GainNode;
   fireGain: GainNode;
-  // Tron synthwave sequencer targets
-  tronBassOsc: OscillatorNode;
-  tronArpOsc: OscillatorNode;
-  tronArpGain: GainNode;
 }
 
 const NATURE_CHORD_HZ = [174.61, 220.0, 261.63, 329.63]; // Warm Fmaj7 pad
-const TRON_BASS_SEQ = [55.0, 55.0, 43.65, 49.0, 41.2, 41.2, 49.0, 55.0]; // A1 -> F1 -> G1 -> E1
-const TRON_ARP_SEQ = [220, 261.63, 329.63, 392.0, 440.0, 392.0, 329.63, 261.63]; // Am7 shimmer
 
 function createSoftWindBuffer(ctx: AudioContext, seconds = 3): AudioBuffer {
   const length = ctx.sampleRate * seconds;
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  // Smooth Brownian noise — feels like soft breeze through leaves, never harsh static
+  // Smooth Brownian noise — soft breeze through leaves
   let last = 0;
   for (let i = 0; i < length; i++) {
     const white = Math.random() * 2 - 1;
@@ -58,9 +44,8 @@ function initAudioGraph(): AudioGraph | null {
   masterGain.gain.value = 0.0001;
   masterGain.connect(ctx.destination);
 
-  // ================= NATURE BUS (breeze + warm harmonic pad + birds) =================
   const natureGain = ctx.createGain();
-  natureGain.gain.value = 0;
+  natureGain.gain.value = 1;
   natureGain.connect(masterGain);
 
   const wind = ctx.createBufferSource();
@@ -84,7 +69,6 @@ function initAudioGraph(): AudioGraph | null {
   windGain.connect(natureGain);
   wind.start();
 
-  // Soothing ambient harmonic chord pad
   NATURE_CHORD_HZ.forEach((freq, idx) => {
     const osc = ctx.createOscillator();
     osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
@@ -96,7 +80,7 @@ function initAudioGraph(): AudioGraph | null {
     osc.start();
   });
 
-  // Rover engine (warm low rumble linked to actual velocity)
+  // Rover warm low rumble linked to actual velocity
   const roverOsc = ctx.createOscillator();
   roverOsc.type = 'sawtooth';
   roverOsc.frequency.value = 46;
@@ -141,85 +125,15 @@ function initAudioGraph(): AudioGraph | null {
   fireGain.connect(natureGain);
   fireSrc.start();
 
-  // ================= TRON BUS (synthwave bass pulse + arpeggio + turbine) =================
-  const tronGain = ctx.createGain();
-  tronGain.gain.value = 0;
-  tronGain.connect(masterGain);
-
-  const tronBassOsc = ctx.createOscillator();
-  tronBassOsc.type = 'sawtooth';
-  tronBassOsc.frequency.value = TRON_BASS_SEQ[0];
-  const tronBassFilter = ctx.createBiquadFilter();
-  tronBassFilter.type = 'lowpass';
-  tronBassFilter.frequency.value = 220;
-  tronBassFilter.Q.value = 3.2;
-  const tronBassGain = ctx.createGain();
-  tronBassGain.gain.value = 0.14;
-  tronBassOsc.connect(tronBassFilter);
-  tronBassFilter.connect(tronBassGain);
-  tronBassGain.connect(tronGain);
-  tronBassOsc.start();
-
-  const tronArpOsc = ctx.createOscillator();
-  tronArpOsc.type = 'triangle';
-  tronArpOsc.frequency.value = TRON_ARP_SEQ[0];
-  const tronArpFilter = ctx.createBiquadFilter();
-  tronArpFilter.type = 'lowpass';
-  tronArpFilter.frequency.value = 1400;
-  const tronArpGain = ctx.createGain();
-  tronArpGain.gain.value = 0.0001;
-  tronArpOsc.connect(tronArpFilter);
-  tronArpFilter.connect(tronArpGain);
-  tronArpGain.connect(tronGain);
-  tronArpOsc.start();
-
-  // Subtle futuristic stereo-like pad
-  const tronPad = ctx.createOscillator();
-  tronPad.type = 'sine';
-  tronPad.frequency.value = 110;
-  const tronPadGain = ctx.createGain();
-  tronPadGain.gain.value = 0.055;
-  tronPad.connect(tronPadGain);
-  tronPadGain.connect(tronGain);
-  tronPad.start();
-
-  // Light-cycle turbine engine linked to actual velocity
-  const bikeOsc = ctx.createOscillator();
-  bikeOsc.type = 'sawtooth';
-  bikeOsc.frequency.value = 82;
-  const bikeHarmonic = ctx.createOscillator();
-  bikeHarmonic.type = 'sine';
-  bikeHarmonic.frequency.value = 164;
-  const bikeFilter = ctx.createBiquadFilter();
-  bikeFilter.type = 'bandpass';
-  bikeFilter.frequency.value = 240;
-  bikeFilter.Q.value = 2.6;
-  const bikeGain = ctx.createGain();
-  bikeGain.gain.value = 0.0;
-  bikeOsc.connect(bikeFilter);
-  bikeHarmonic.connect(bikeFilter);
-  bikeFilter.connect(bikeGain);
-  bikeGain.connect(tronGain);
-  bikeOsc.start();
-  bikeHarmonic.start();
-
   return {
     ctx,
     masterGain,
     natureGain,
-    tronGain,
     roverOsc,
     roverFilter,
     roverGain,
-    bikeOsc,
-    bikeHarmonic,
-    bikeFilter,
-    bikeGain,
     waterGain,
     fireGain,
-    tronBassOsc,
-    tronArpOsc,
-    tronArpGain,
   };
 }
 
@@ -265,22 +179,22 @@ function playChime(graph: AudioGraph, frequency: number, duration = 0.24) {
   osc.stop(ctx.currentTime + duration + 0.02);
 }
 
-function playImpact(graph: AudioGraph, theme: 'nature' | 'tron', intensity: number) {
+function playImpact(graph: AudioGraph, intensity: number) {
   const { ctx, masterGain } = graph;
   const now = ctx.currentTime;
-  const duration = theme === 'nature' ? 0.18 : 0.22;
+  const duration = 0.18;
 
   const osc = ctx.createOscillator();
   const filter = ctx.createBiquadFilter();
   const gain = ctx.createGain();
 
-  osc.type = theme === 'nature' ? 'sine' : 'triangle';
+  osc.type = 'sine';
   filter.type = 'lowpass';
-  filter.frequency.value = theme === 'nature' ? 280 : 680;
-  filter.Q.value = theme === 'nature' ? 1.2 : 4.2;
+  filter.frequency.value = 280;
+  filter.Q.value = 1.2;
 
-  osc.frequency.setValueAtTime(theme === 'nature' ? 140 : 240, now);
-  osc.frequency.exponentialRampToValueAtTime(theme === 'nature' ? 40 : 65, now + duration);
+  osc.frequency.setValueAtTime(140, now);
+  osc.frequency.exponentialRampToValueAtTime(40, now + duration);
 
   const peak = Math.min(0.45, 0.15 + intensity * 0.3);
   gain.gain.setValueAtTime(0.0001, now);
@@ -294,14 +208,14 @@ function playImpact(graph: AudioGraph, theme: 'nature' | 'tron', intensity: numb
   osc.stop(now + duration + 0.03);
 }
 
-function playJump(graph: AudioGraph, theme: 'nature' | 'tron') {
+function playJump(graph: AudioGraph) {
   const { ctx, masterGain } = graph;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = theme === 'nature' ? 'sine' : 'triangle';
-  osc.frequency.setValueAtTime(theme === 'nature' ? 150 : 220, now);
-  osc.frequency.exponentialRampToValueAtTime(theme === 'nature' ? 360 : 620, now + 0.18);
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(150, now);
+  osc.frequency.exponentialRampToValueAtTime(360, now + 0.18);
 
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.09, now + 0.02);
@@ -340,14 +254,14 @@ function playSplash(graph: AudioGraph, intensity = 1) {
   src.stop(now + duration + 0.03);
 }
 
-function playBoostPad(graph: AudioGraph, theme: 'nature' | 'tron') {
+function playBoostPad(graph: AudioGraph) {
   const { ctx, masterGain } = graph;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = theme === 'nature' ? 'triangle' : 'sawtooth';
-  osc.frequency.setValueAtTime(theme === 'nature' ? 280 : 320, now);
-  osc.frequency.exponentialRampToValueAtTime(theme === 'nature' ? 680 : 980, now + 0.28);
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(280, now);
+  osc.frequency.exponentialRampToValueAtTime(680, now + 0.28);
 
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.11, now + 0.025);
@@ -363,8 +277,6 @@ export default function AudioManager() {
   const soundEnabled = useWorldStore((state) => state.soundEnabled);
   const openPanel = useWorldStore((state) => state.openPanel);
   const lastCollision = useWorldStore((state) => state.lastCollision);
-  const theme = useThemeStore((state) => state.theme);
-  const isTransitioning = useThemeStore((state) => state.isTransitioning);
 
   const graphRef = useRef<AudioGraph | null>(null);
   const prevPanelRef = useRef<string | null>(null);
@@ -375,7 +287,6 @@ export default function AudioManager() {
   const prevCollectRef = useRef<number>(worldLiveState.collectCounter);
   const prevCheckpointRef = useRef<number>(worldLiveState.checkpointCounter);
 
-  // Initialize & smoothly crossfade theme buses
   useEffect(() => {
     if (!soundEnabled) {
       const g = graphRef.current;
@@ -397,11 +308,8 @@ export default function AudioManager() {
     }
 
     g.masterGain.gain.setTargetAtTime(0.62, g.ctx.currentTime, 0.22);
-    g.natureGain.gain.setTargetAtTime(theme === 'nature' ? 1 : 0, g.ctx.currentTime, 0.35);
-    g.tronGain.gain.setTargetAtTime(theme === 'tron' ? 1 : 0, g.ctx.currentTime, 0.35);
-  }, [soundEnabled, theme]);
+  }, [soundEnabled]);
 
-  // Physics-linked engine modulation + jump SFX (~16 Hz, zero React re-renders)
   useEffect(() => {
     if (!soundEnabled) return;
 
@@ -413,19 +321,10 @@ export default function AudioManager() {
       const speedNorm = Math.min(1, worldLiveState.speed / 31);
       const boostBump = worldLiveState.boosting ? 0.22 : 0;
 
-      // Rover warm engine pitch & filter
       g.roverOsc.frequency.setTargetAtTime(44 + speedNorm * 85 + boostBump * 35, now, 0.08);
       g.roverFilter.frequency.setTargetAtTime(110 + speedNorm * 280 + boostBump * 120, now, 0.08);
       g.roverGain.gain.setTargetAtTime(0.035 + speedNorm * 0.11, now, 0.08);
 
-      // Tron light-cycle turbine glide
-      const bikeBase = 76 + speedNorm * 190 + boostBump * 90;
-      g.bikeOsc.frequency.setTargetAtTime(bikeBase, now, 0.07);
-      g.bikeHarmonic.frequency.setTargetAtTime(bikeBase * 2, now, 0.07);
-      g.bikeFilter.frequency.setTargetAtTime(220 + speedNorm * 720 + boostBump * 240, now, 0.07);
-      g.bikeGain.gain.setTargetAtTime(0.02 + speedNorm * 0.095, now, 0.07);
-
-      // Proximity environmental audio (waterfall/lake + campfire) in Nature mode
       const px = worldLiveState.playerX;
       const pz = worldLiveState.playerZ;
       const distWaterfall = Math.hypot(px - WATERFALL_POS.x, pz - WATERFALL_POS.z);
@@ -439,31 +338,26 @@ export default function AudioManager() {
       const crackle = fireProx > 0.05 ? 0.75 + Math.random() * 0.5 : 0;
       g.fireGain.gain.setTargetAtTime(fireProx * fireProx * 0.22 * crackle, now, 0.08);
 
-      // Jump whoosh detection
       if (worldLiveState.jumpCounter !== prevJumpRef.current) {
         prevJumpRef.current = worldLiveState.jumpCounter;
-        playJump(g, useThemeStore.getState().theme);
+        playJump(g);
       }
 
-      // Water splash burst on entry
       if (worldLiveState.waterEntryCounter !== prevSplashRef.current) {
         prevSplashRef.current = worldLiveState.waterEntryCounter;
         playSplash(g, Math.min(1, worldLiveState.waterEntrySpeed / 16));
       }
 
-      // Boost pad chime/whoosh
       if (worldLiveState.boostPadCounter !== prevBoostPadRef.current) {
         prevBoostPadRef.current = worldLiveState.boostPadCounter;
-        playBoostPad(g, useThemeStore.getState().theme);
+        playBoostPad(g);
       }
 
-      // Collectible sparkle chime
       if (worldLiveState.collectCounter !== prevCollectRef.current) {
         prevCollectRef.current = worldLiveState.collectCounter;
         playChime(g, 783.99, 0.28);
       }
 
-      // Race checkpoint chime
       if (worldLiveState.checkpointCounter !== prevCheckpointRef.current) {
         prevCheckpointRef.current = worldLiveState.checkpointCounter;
         playChime(g, 587.33, 0.22);
@@ -473,70 +367,33 @@ export default function AudioManager() {
     return () => window.clearInterval(timer);
   }, [soundEnabled]);
 
-  // Musical sequencer: Tron synthwave pulse + Nature bird chirps
   useEffect(() => {
     if (!soundEnabled) return;
-    let step = 0;
-
-    // Tron 110 BPM eighth-note synth arpeggio & bassline
-    const seqTimer = window.setInterval(() => {
-      const g = graphRef.current;
-      if (!g || g.ctx.state !== 'running') return;
-      if (useThemeStore.getState().theme !== 'tron') return;
-
-      const now = g.ctx.currentTime;
-      const bassHz = TRON_BASS_SEQ[Math.floor(step / 2) % TRON_BASS_SEQ.length];
-      const arpHz = TRON_ARP_SEQ[step % TRON_ARP_SEQ.length];
-
-      g.tronBassOsc.frequency.setTargetAtTime(bassHz, now, 0.03);
-      g.tronArpOsc.frequency.setTargetAtTime(arpHz, now, 0.015);
-      g.tronArpGain.gain.cancelScheduledValues(now);
-      g.tronArpGain.gain.setValueAtTime(0.0001, now);
-      g.tronArpGain.gain.exponentialRampToValueAtTime(0.065, now + 0.025);
-      g.tronArpGain.gain.exponentialRampToValueAtTime(0.002, now + 0.24);
-
-      step += 1;
-    }, 270);
-
-    // Gentle periodic bird chirps in Nature mode
     const birdTimer = window.setInterval(() => {
       const g = graphRef.current;
       if (!g || g.ctx.state !== 'running') return;
-      if (useThemeStore.getState().theme !== 'nature') return;
       if (Math.random() > 0.35) {
         playBirdChirp(g);
       }
     }, 3400);
 
-    return () => {
-      window.clearInterval(seqTimer);
-      window.clearInterval(birdTimer);
-    };
+    return () => window.clearInterval(birdTimer);
   }, [soundEnabled]);
 
-  // Subtle transition chime when theme wipe starts
-  useEffect(() => {
-    if (!soundEnabled || !isTransitioning || !graphRef.current) return;
-    playChime(graphRef.current, theme === 'nature' ? 280 : 440, 0.35);
-  }, [isTransitioning, soundEnabled, theme]);
-
-  // Subtle chime when opening a portfolio zone panel
   useEffect(() => {
     if (openPanel && openPanel !== prevPanelRef.current && soundEnabled && graphRef.current) {
-      playChime(graphRef.current, theme === 'nature' ? 523.25 : 659.25, 0.22);
+      playChime(graphRef.current, 523.25, 0.22);
     }
     prevPanelRef.current = openPanel;
-  }, [openPanel, soundEnabled, theme]);
+  }, [openPanel, soundEnabled]);
 
-  // Theme-matched impact thud/bump on obstacle collisions
   useEffect(() => {
     if (!lastCollision || lastCollision.id === prevCollisionIdRef.current) return;
     prevCollisionIdRef.current = lastCollision.id;
     if (!soundEnabled || !graphRef.current) return;
-    playImpact(graphRef.current, theme, lastCollision.intensity);
-  }, [lastCollision, soundEnabled, theme]);
+    playImpact(graphRef.current, lastCollision.intensity);
+  }, [lastCollision, soundEnabled]);
 
-  // Mute audio when tab is hidden
   useEffect(() => {
     const onVisibility = () => {
       const g = graphRef.current;
@@ -551,7 +408,6 @@ export default function AudioManager() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
-  // Clean up AudioContext on unmount
   useEffect(() => {
     return () => {
       if (graphRef.current) {
