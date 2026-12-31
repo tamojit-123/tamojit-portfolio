@@ -12,7 +12,7 @@ import {
   FaTimes,
   FaTrophy,
 } from 'react-icons/fa';
-import { useWorldStore } from '@/stores/useWorldStore';
+import { useWorldStore, type QualityLevel } from '@/stores/useWorldStore';
 import {
   ACHIEVEMENTS,
   TOTAL_BOWLING_PINS,
@@ -29,6 +29,10 @@ interface ProgressPanelProps {
 
 export default function ProgressPanel({ open, onClose }: ProgressPanelProps) {
   const visitedZones = useWorldStore((state) => state.visitedZones);
+  const quality = useWorldStore((state) => state.quality);
+  const qualityAuto = useWorldStore((state) => state.qualityAuto);
+  const setQuality = useWorldStore((state) => state.setQuality);
+  const setQualityAuto = useWorldStore((state) => state.setQualityAuto);
   const collectedCount = useGameStore((state) => state.collectedIds.length);
   const unlockedCount = useGameStore((state) => state.unlockedAchievements.length);
   const bestJump = useGameStore((state) => state.bestJumpMeters);
@@ -204,6 +208,43 @@ export default function ProgressPanel({ open, onClose }: ProgressPanelProps) {
             )}
           </li>
         </ul>
+
+        {/* Graphics Quality selector (Auto / High / Medium / Low) */}
+        <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-white/3 px-3.5 py-2.5 text-xs">
+          <span className="text-[var(--text-secondary)]">Quality</span>
+          <div className="flex items-center gap-1" role="group" aria-label="Graphics quality">
+            <button
+              type="button"
+              onClick={() => setQualityAuto(true)}
+              aria-pressed={qualityAuto}
+              className={`cursor-pointer rounded-full px-2.5 py-1 font-medium transition-colors ${
+                qualityAuto
+                  ? 'bg-[var(--accent-cyan)] text-[#050710]'
+                  : 'text-[var(--text-secondary)] hover:text-white'
+              }`}
+            >
+              Auto
+            </button>
+            {(['high', 'medium', 'low'] as QualityLevel[]).map((tier) => {
+              const active = !qualityAuto && quality === tier;
+              return (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() => setQuality(tier, true)}
+                  aria-pressed={active}
+                  className={`cursor-pointer rounded-full px-2.5 py-1 font-medium capitalize transition-colors ${
+                    active
+                      ? 'bg-[var(--accent-cyan)] text-[#050710]'
+                      : 'text-[var(--text-secondary)] hover:text-white'
+                  }`}
+                >
+                  {tier}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );

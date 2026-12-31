@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 export type DayPhase = 'day' | 'dusk' | 'night' | 'auto';
+export type QualityLevel = 'high' | 'medium' | 'low';
 
 export interface MobileInput {
   forward: number;
@@ -32,6 +33,8 @@ interface WorldState {
   teleportTarget: TeleportTarget | null;
   introActive: boolean;
   dayPhase: DayPhase;
+  quality: QualityLevel;
+  qualityAuto: boolean;
   setActiveZone: (zone: string | null) => void;
   setOpenPanel: (panel: string | null) => void;
   markZoneVisited: (zone: string) => void;
@@ -47,6 +50,8 @@ interface WorldState {
   setIntroActive: (active: boolean) => void;
   setDayPhase: (phase: DayPhase) => void;
   cycleDayPhase: () => void;
+  setQuality: (quality: QualityLevel, manual?: boolean) => void;
+  setQualityAuto: (auto: boolean) => void;
   resetWorld: () => void;
 }
 
@@ -63,6 +68,8 @@ export const useWorldStore = create<WorldState>((set) => ({
   teleportTarget: null,
   introActive: false,
   dayPhase: 'day',
+  quality: 'high',
+  qualityAuto: true,
 
   setActiveZone: (zone) => set({ activeZone: zone }),
 
@@ -111,6 +118,11 @@ export const useWorldStore = create<WorldState>((set) => ({
 
   setDayPhase: (phase) => set({ dayPhase: phase }),
 
+  setQuality: (quality, manual = false) =>
+    set({ quality, qualityAuto: manual ? false : true }),
+
+  setQualityAuto: (auto) => set({ qualityAuto: auto }),
+
   cycleDayPhase: () =>
     set((state) => {
       const idx = DAY_PHASE_ORDER.indexOf(state.dayPhase);
@@ -129,5 +141,7 @@ export const useWorldStore = create<WorldState>((set) => ({
       teleportTarget: null,
       introActive: false,
       dayPhase: 'day',
+      quality: 'high',
+      qualityAuto: true,
     }),
 }));

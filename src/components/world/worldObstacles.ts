@@ -8,6 +8,7 @@ export const ROCK_COUNT = 78;
 export const CAMP_CENTER = { x: -34, z: 18, radius: 13 };
 export const LAKE_CENTER = { x: 42, z: 24, radius: 16 };
 export const WATERFALL_POS = { x: 42, z: 4, radius: 6 };
+export const FALLS_DECK_CENTER = { x: 31, z: 12, radius: 8 };
 export const BOWLING_CENTER = { x: -29, z: 0, radius: 11 };
 
 export type TreeSpecies = 'pine' | 'pineTall' | 'oak' | 'default' | 'plateau';
@@ -43,6 +44,9 @@ function isInLandmarkClearing(x: number, z: number, extraPadding = 0): boolean {
     return true;
   }
   if (Math.hypot(x - WATERFALL_POS.x, z - WATERFALL_POS.z) < WATERFALL_POS.radius + extraPadding) {
+    return true;
+  }
+  if (Math.hypot(x - FALLS_DECK_CENTER.x, z - FALLS_DECK_CENTER.z) < FALLS_DECK_CENTER.radius + extraPadding) {
     return true;
   }
   if (Math.hypot(x - BOWLING_CENTER.x, z - BOWLING_CENTER.z) < BOWLING_CENTER.radius + extraPadding) {
