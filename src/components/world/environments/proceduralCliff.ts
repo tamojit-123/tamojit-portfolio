@@ -133,12 +133,17 @@ export function createDisplacedCliffGeometry(
     const dz = oz * scale * squashZ;
     pos.setXYZ(i, dx, dy, dz);
 
-    // Subtle vertex coloring: dark inside fractures, warm granite highlights, moss on top
+    // Subtle vertex coloring: dark inside fractures, warm granite highlights,
+    // plus moss growing on upward-facing ledges and damp lower spray zones.
     tempColor.copy(rockMid).lerp(rockWarm, Math.max(0, baseNoise * 0.7 + 0.25));
     tempColor.lerp(rockDark, Math.min(1, crackDepth * 0.85));
-    if (ny > 0.45 && mossStrength > 0) {
-      const mossT = Math.min(1, ((ny - 0.45) / 0.45) * mossStrength);
-      tempColor.lerp(mossColor, mossT * (0.65 + baseNoise * 0.25));
+    if (mossStrength > 0) {
+      const upwardMoss = ny > 0.38 ? Math.min(1, ((ny - 0.38) / 0.45) * mossStrength) : 0;
+      const dampBaseMoss = ny < -0.15 && ny > -0.82 ? Math.min(0.65, (-ny - 0.15) * mossStrength * 0.9) : 0;
+      const mossT = Math.max(upwardMoss, dampBaseMoss);
+      if (mossT > 0) {
+        tempColor.lerp(mossColor, mossT * (0.65 + baseNoise * 0.25));
+      }
     }
 
     colors[i * 3] = tempColor.r;
