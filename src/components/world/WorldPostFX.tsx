@@ -1,6 +1,6 @@
 'use client';
 
-import { EffectComposer, N8AO } from '@react-three/postprocessing';
+import { Bloom, EffectComposer, N8AO } from '@react-three/postprocessing';
 import type { QualityLevel } from '@/stores/useWorldStore';
 
 interface WorldPostFXProps {
@@ -9,12 +9,9 @@ interface WorldPostFXProps {
 
 /**
  * Quality-aware post-processing pipeline for the Nature world.
- * - High: full-resolution N8AO ambient occlusion
- * - Medium: half-resolution N8AO ambient occlusion
+ * - High: full-resolution N8AO + selective Bloom (luminanceThreshold={1})
+ * - Medium: half-resolution N8AO + selective Bloom
  * - Low: disabled for mobile performance
- *
- * Effect #11 (selective emissive Bloom with luminanceThreshold={1}) will slot
- * directly into this EffectComposer.
  */
 export default function WorldPostFX({ quality }: WorldPostFXProps) {
   if (quality === 'low') {
@@ -31,6 +28,11 @@ export default function WorldPostFX({ quality }: WorldPostFXProps) {
         distanceFalloff={0.8}
         intensity={isHigh ? 1.35 : 1.2}
         quality={isHigh ? 'medium' : 'performance'}
+      />
+      <Bloom
+        mipmapBlur
+        luminanceThreshold={1}
+        intensity={isHigh ? 0.55 : 0.42}
       />
     </EffectComposer>
   );
