@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
+import { useWorldStore } from '@/stores/useWorldStore';
 import { getTerrainHeight } from '../terrainHeight';
 import { FALLS_DECK_CENTER, LAKE_CENTER } from '../worldObstacles';
 import { createFractalTreeVariants } from './proceduralTrees';
 import { createProceduralSurfaceSet } from './proceduralSurfaceTextures';
 import FallsFoliage, { type WorldLeafAnchor } from './FallsFoliage';
+import FallsAtmosphere from './FallsAtmosphere';
 
 const DECK_WIDTH = 8.4; // X extent
 const DECK_DEPTH = 10.4; // Z extent
@@ -46,6 +48,8 @@ const HERO_TREES: Array<{ x: number; z: number; scale: number; rotY: number; var
  * scene one at a time.
  */
 export default function FallsDeck({ visible }: { visible: boolean }) {
+  const dayPhase = useWorldStore((state) => state.dayPhase);
+  const lanternEmissive = dayPhase === 'night' ? 3.6 : dayPhase === 'dusk' ? 2.4 : 1.35;
   const { deckY, westGroundY } = useMemo(() => {
     const lakeY = Math.max(-1.0, getTerrainHeight(LAKE_CENTER.x, LAKE_CENTER.z) + 0.35);
     const centerGround = getTerrainHeight(FALLS_DECK_CENTER.x, FALLS_DECK_CENTER.z);
@@ -178,6 +182,9 @@ export default function FallsDeck({ visible }: { visible: boolean }) {
 
       {/* Alpha-masked leaf cards, ferns, and cliff vines with shadow cut-outs & wind */}
       <FallsFoliage visible={visible} leafAnchors={leafAnchors} />
+
+      {/* Effects #9 & #10: Vertex-animated mist/spray and golden-hour light shafts */}
+      <FallsAtmosphere visible={visible} />
 
       {/* Simple trunk colliders for hero fractal trees */}
       {visible && (
@@ -355,10 +362,20 @@ export default function FallsDeck({ visible }: { visible: boolean }) {
               <meshStandardMaterial
                 color="#fef3c7"
                 emissive="#f59e0b"
-                emissiveIntensity={0.85}
-                roughness={0.3}
+                emissiveIntensity={lanternEmissive}
+                roughness={0.25}
+                toneMapped={false}
               />
             </mesh>
+            {dayPhase !== 'day' && (
+              <pointLight
+                position={[0, 2.38, 0]}
+                color="#fbbf24"
+                intensity={dayPhase === 'night' ? 3.4 : 1.8}
+                distance={10}
+                decay={2}
+              />
+            )}
           </group>
         ))}
       </group>
