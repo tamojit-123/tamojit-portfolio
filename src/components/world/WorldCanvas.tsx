@@ -21,6 +21,7 @@ import MiniGames from './environments/MiniGames';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
 import WaterEffects from './WaterEffects';
+import WorldPostFX from './WorldPostFX';
 import { applySoftPcfShadowPatch } from './environments/softShadows';
 import {
   CAMERA_BASE_FOV,
@@ -193,6 +194,8 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
           playerYawRef={playerYawRef}
           playerSpeedRef={playerSpeedRef}
         />
+
+        <WorldPostFX quality={quality} />
       </Canvas>
     </div>
   );
