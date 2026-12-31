@@ -17,6 +17,7 @@ import {
 import { WORLD_ZONES } from '../worldZones';
 import InstancedGltfGroup, { type InstanceTransform } from './InstancedGltfGroup';
 import { NATURE_MODEL_PATHS, applyNaturalPalette } from './natureGltf';
+import { createProceduralSurfaceSet } from './proceduralSurfaceTextures';
 
 const EMBER_COUNT = 26;
 const MUSHROOM_COUNT = 28;
@@ -74,6 +75,13 @@ export default function NatureProps({ visible }: { visible: boolean }) {
   const cabinWindowMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
   const campY = useMemo(() => getTerrainHeight(CAMP_CENTER.x, CAMP_CENTER.z), []);
+  const surfaces = useMemo(() => createProceduralSurfaceSet(), []);
+
+  useEffect(() => {
+    return () => {
+      surfaces?.dispose();
+    };
+  }, [surfaces]);
 
   const pineItems = useMemo(() => toTreeTransforms('pine'), []);
   const pineTallItems = useMemo(() => toTreeTransforms('pineTall'), []);
@@ -470,7 +478,13 @@ export default function NatureProps({ visible }: { visible: boolean }) {
           >
             <mesh position={[0, 0.16, 0]} receiveShadow>
               <boxGeometry args={[4.6, 0.32, 3.2]} />
-              <meshStandardMaterial color="#704a30" roughness={0.9} />
+              <meshStandardMaterial
+                color="#c9a282"
+                map={surfaces?.wood.map}
+                bumpMap={surfaces?.wood.bumpMap}
+                bumpScale={0.03}
+                roughness={0.88}
+              />
             </mesh>
             {[
               [-1.9, 1.5, -1.2],
@@ -480,12 +494,23 @@ export default function NatureProps({ visible }: { visible: boolean }) {
             ].map(([px, py, pz], idx) => (
               <mesh key={idx} position={[px, py, pz]} castShadow>
                 <boxGeometry args={[0.24, 2.7, 0.24]} />
-                <meshStandardMaterial color="#4e3422" roughness={0.9} />
+                <meshStandardMaterial
+                  color="#a68468"
+                  map={surfaces?.bark.map}
+                  bumpMap={surfaces?.bark.bumpMap}
+                  bumpScale={0.03}
+                  roughness={0.92}
+                />
               </mesh>
             ))}
             <mesh position={[0, 3.3, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
               <coneGeometry args={[3.4, 1.5, 4]} />
               <meshStandardMaterial color="#3c2a1e" roughness={0.85} />
+            </mesh>
+            {/* Subtle moss tuft flanking each pavilion base */}
+            <mesh position={[-1.9, 0.08, 1.35]} scale={[1.1, 0.35, 1.0]} receiveShadow>
+              <dodecahedronGeometry args={[0.55, 1]} />
+              <meshStandardMaterial map={surfaces?.moss} color="#7ea862" roughness={0.95} />
             </mesh>
             <mesh position={[0, 2.35, 0]}>
               <sphereGeometry args={[0.26, 10, 10]} />
@@ -495,7 +520,8 @@ export default function NatureProps({ visible }: { visible: boolean }) {
                 }}
                 color="#fef3c7"
                 emissive={zone.color}
-                emissiveIntensity={2.0}
+                emissiveIntensity={1.85}
+                toneMapped={false}
               />
             </mesh>
           </group>
