@@ -286,10 +286,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   advanceCheckpoint: (index, nowMs = Date.now()) => {
     const state = get();
     if (!state.raceActive) {
-      if (index === 0) {
-        get().startRace(nowMs);
-        return { advanced: true, finished: false };
-      }
       return { advanced: false, finished: false };
     }
 

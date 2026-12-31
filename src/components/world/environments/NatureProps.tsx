@@ -312,7 +312,12 @@ export default function NatureProps({ visible }: { visible: boolean }) {
       {VILLAGE_HOMES.map((home, idx) => {
         const hy = getTerrainHeight(home.x, home.z);
         return (
-          <group key={`home-${idx}`} position={[home.x, hy, home.z]} rotation={[0, home.rotY, 0]}>
+          <group
+            key={`home-${idx}`}
+            position={[home.x, hy, home.z]}
+            rotation={[0, home.rotY, 0]}
+            userData={{ cameraOccluder: true }}
+          >
             {/* Stone base */}
             <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
               <boxGeometry args={[5.4, 0.6, 6.0]} />
@@ -416,7 +421,7 @@ export default function NatureProps({ visible }: { visible: boolean }) {
         ))}
 
         {/* Timber A-frame forest cabin */}
-        <group position={[-4.8, 0, -2.6]} rotation={[0, 0.35, 0]}>
+        <group position={[-4.8, 0, -2.6]} rotation={[0, 0.35, 0]} userData={{ cameraOccluder: true }}>
           {/* Stone foundation */}
           <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
             <boxGeometry args={[4.8, 0.5, 5.2]} />
@@ -457,7 +462,12 @@ export default function NatureProps({ visible }: { visible: boolean }) {
         const offsetX = x - Math.sin(angle) * 5.2;
         const offsetZ = z - Math.cos(angle) * 5.2;
         return (
-          <group key={zone.id} position={[offsetX, zone.elevation, offsetZ]} rotation={[0, angle, 0]}>
+          <group
+            key={zone.id}
+            position={[offsetX, zone.elevation, offsetZ]}
+            rotation={[0, angle, 0]}
+            userData={{ cameraOccluder: true }}
+          >
             <mesh position={[0, 0.16, 0]} receiveShadow>
               <boxGeometry args={[4.6, 0.32, 3.2]} />
               <meshStandardMaterial color="#704a30" roughness={0.9} />

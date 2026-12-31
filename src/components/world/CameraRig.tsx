@@ -21,16 +21,25 @@ interface CameraRigProps {
 const BASE_FOV = CAMERA_BASE_FOV;
 const MAX_FOV = 66;
 const INTRO_DURATION = 3.0;
+const MIN_CAMERA_DIST = 2.6;
+const OCCLUDER_PADDING = 0.65;
 
 export default function CameraRig({
   playerPosRef,
   playerYawRef,
   playerSpeedRef,
 }: CameraRigProps) {
-  const { gl } = useThree();
+  const { gl, scene } = useThree();
   const desiredPos = useRef(new THREE.Vector3(0, CAMERA_HEIGHT, CAMERA_DISTANCE));
   const lookTarget = useRef(new THREE.Vector3(0, CAMERA_LOOK_Y, 0));
   const desiredLook = useRef(new THREE.Vector3(0, CAMERA_LOOK_Y, 0));
+  const rayOrigin = useRef(new THREE.Vector3());
+  const rayDir = useRef(new THREE.Vector3());
+  const raycaster = useRef(new THREE.Raycaster());
+  const occludersRef = useRef<THREE.Object3D[]>([]);
+  const lastOccluderScanRef = useRef(0);
+  const prevTeleportZoneRef = useRef<string | null>(null);
+  const pullDistRef = useRef(CAMERA_DISTANCE);
 
   // Orbit drag offsets (radians)
   const orbitYawRef = useRef(0);
@@ -107,8 +116,33 @@ export default function CameraRig({
       return;
     }
 
+    const nowMs = performance.now();
+    const worldState = useWorldStore.getState();
+
+    // Reset manual orbit offsets when fast-traveling so the camera lands squarely behind the rover
+    if (worldState.teleportZoneId !== prevTeleportZoneRef.current) {
+      prevTeleportZoneRef.current = worldState.teleportZoneId;
+      if (worldState.teleportZoneId) {
+        orbitYawRef.current = 0;
+        orbitPitchRef.current = 0;
+        pullDistRef.current = CAMERA_DISTANCE;
+      }
+    }
+
+    // Periodically cache building/landmark meshes marked as camera occluders
+    if (occludersRef.current.length === 0 || nowMs - lastOccluderScanRef.current > 2000) {
+      const found: THREE.Object3D[] = [];
+      scene.traverse((obj) => {
+        if (obj.userData?.cameraOccluder) {
+          found.push(obj);
+        }
+      });
+      occludersRef.current = found;
+      lastOccluderScanRef.current = nowMs;
+    }
+
     // Gentle auto-recenter orbit when driving forward and not dragging
-    const idleMs = performance.now() - lastDragAtRef.current;
+    const idleMs = nowMs - lastDragAtRef.current;
     if (!draggingRef.current && idleMs > 1400 && playerSpeedRef.current > 2.0) {
       const recenter = Math.min(1, dt * 1.8);
       orbitYawRef.current *= 1 - recenter;
@@ -125,6 +159,30 @@ export default function CameraRig({
       target.y + height,
       target.z + Math.cos(yaw) * dist
     );
+
+    // Raycast from vehicle look origin to desired camera position and pull in front of buildings
+    rayOrigin.current.set(target.x, target.y + CAMERA_LOOK_Y + 0.4, target.z);
+    rayDir.current.subVectors(desiredPos.current, rayOrigin.current);
+    const desiredDist = rayDir.current.length();
+    let allowedDist = desiredDist;
+
+    if (desiredDist > 0.01 && occludersRef.current.length > 0) {
+      rayDir.current.divideScalar(desiredDist);
+      raycaster.current.set(rayOrigin.current, rayDir.current);
+      raycaster.current.near = 0.25;
+      raycaster.current.far = desiredDist;
+      const hits = raycaster.current.intersectObjects(occludersRef.current, true);
+      if (hits.length > 0) {
+        allowedDist = Math.max(MIN_CAMERA_DIST, hits[0].distance - OCCLUDER_PADDING);
+      }
+    }
+
+    // Pull in quickly when blocked, ease back out smoothly when clear
+    const pullRate = allowedDist < pullDistRef.current ? 16 : 5;
+    pullDistRef.current += (allowedDist - pullDistRef.current) * Math.min(1, dt * pullRate);
+    if (desiredDist > 0.01 && pullDistRef.current < desiredDist - 0.02) {
+      desiredPos.current.copy(rayOrigin.current).addScaledVector(rayDir.current, pullDistRef.current);
+    }
 
     // Prevent camera from clipping below rolling hills
     const groundAtCam = getTerrainHeight(desiredPos.current.x, desiredPos.current.z);
