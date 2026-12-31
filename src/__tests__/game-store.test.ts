@@ -21,11 +21,16 @@ describe('useGameStore', () => {
     expect(TOTAL_COLLECTIBLES).toBe(12);
   });
 
-  it('tracks sequential race checkpoints and saves best time', () => {
+  it('tracks sequential race checkpoints and saves best time only after explicit start', () => {
     const store = useGameStore.getState();
-    const start = store.advanceCheckpoint(0, 1000);
-    expect(start.advanced).toBe(true);
+    // Passing gate 0 must NOT auto-start the timer
+    const autoAttempt = store.advanceCheckpoint(0, 1000);
+    expect(autoAttempt.advanced).toBe(false);
+    expect(useGameStore.getState().raceActive).toBe(false);
+
+    store.startRace(1000);
     expect(useGameStore.getState().raceActive).toBe(true);
+    expect(useGameStore.getState().raceCheckpoint).toBe(1);
 
     expect(useGameStore.getState().advanceCheckpoint(3, 2000).advanced).toBe(false);
 

@@ -4,25 +4,16 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   FaArrowLeft,
-  FaBowlingBall,
   FaClock,
   FaFlagCheckered,
-  FaGem,
   FaMoon,
-  FaRedo,
   FaSun,
   FaTrophy,
   FaVolumeMute,
   FaVolumeUp,
 } from 'react-icons/fa';
 import { useWorldStore } from '@/stores/useWorldStore';
-import {
-  ACHIEVEMENTS,
-  TOTAL_BOWLING_PINS,
-  TOTAL_CHECKPOINTS,
-  TOTAL_COLLECTIBLES,
-  useGameStore,
-} from '@/stores/useGameStore';
+import { TOTAL_CHECKPOINTS, useGameStore } from '@/stores/useGameStore';
 import type { PlayerReadout } from './PlayerController';
 import PortfolioPanel from './PortfolioPanel';
 import AudioManager from './AudioManager';
@@ -31,6 +22,7 @@ import MiniRadar from './MiniRadar';
 import FastTravelOverlay from './FastTravelOverlay';
 import GameToast from './GameToast';
 import AchievementsPanel from './AchievementsPanel';
+import ProgressPanel from './ProgressPanel';
 import { WORLD_ZONES } from './worldZones';
 
 interface WorldHUDProps {
@@ -43,18 +35,9 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
   const soundEnabled = useWorldStore((state) => state.soundEnabled);
   const introActive = useWorldStore((state) => state.introActive);
   const dayPhase = useWorldStore((state) => state.dayPhase);
-  const collectedCount = useGameStore((state) => state.collectedIds.length);
   const raceActive = useGameStore((state) => state.raceActive);
   const raceStartAt = useGameStore((state) => state.raceStartAt);
   const raceCheckpoint = useGameStore((state) => state.raceCheckpoint);
-  const bestTime = useGameStore((state) => state.bestTimeMs);
-  const bestJump = useGameStore((state) => state.bestJumpMeters);
-  const bowlingKnocked = useGameStore((state) => state.bowlingKnocked);
-  const bowlingScore = useGameStore((state) => state.bowlingScore);
-  const bowlingBestScore = useGameStore((state) => state.bowlingBestScore);
-  const resetBowlingPins = useGameStore((state) => state.resetBowlingPins);
-  const unlockedCount = useGameStore((state) => state.unlockedAchievements.length);
-  const setAchievementsOpen = useGameStore((state) => state.setAchievementsOpen);
   const unlockAchievement = useGameStore((state) => state.unlockAchievement);
   const cancelRace = useGameStore((state) => state.cancelRace);
   const setOpenPanel = useWorldStore((state) => state.setOpenPanel);
@@ -63,6 +46,7 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
   const setIntroActive = useWorldStore((state) => state.setIntroActive);
   const cycleDayPhase = useWorldStore((state) => state.cycleDayPhase);
 
+  const [progressOpen, setProgressOpen] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
 
   useEffect(() => {
@@ -124,64 +108,16 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
         </nav>
 
         <div className="pointer-events-auto flex items-center gap-2">
-          <span className="hidden rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg sm:inline-flex">
-            {visitedZones.length}/{WORLD_ZONES.length}
-          </span>
-          <span
-            title="Collectibles found"
-            className="hidden items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg sm:inline-flex"
-          >
-            <FaGem aria-hidden="true" className="text-[var(--accent-cyan)]" />
-            {collectedCount}/{TOTAL_COLLECTIBLES}
-          </span>
           <button
             type="button"
-            onClick={() => setAchievementsOpen(true)}
-            aria-label={`Achievements: ${unlockedCount} of ${ACHIEVEMENTS.length}`}
-            title="Achievements"
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--text-primary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)]"
+            onClick={() => setProgressOpen(true)}
+            aria-label="Open exploration progress"
+            aria-haspopup="dialog"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--text-primary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)]"
           >
             <FaTrophy aria-hidden="true" className="text-amber-300" />
-            <span>{unlockedCount}/{ACHIEVEMENTS.length}</span>
+            <span>Progress</span>
           </button>
-          <button
-            type="button"
-            onClick={resetBowlingPins}
-            aria-label={`Bowling: ${bowlingKnocked} of ${TOTAL_BOWLING_PINS} pins down, score ${bowlingScore}, best ${bowlingBestScore}. Click to reset ball and pins.`}
-            title={`West-lane Bowling · Best: ${bowlingBestScore} (click to reset ball & pins)`}
-            className="hidden h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text-primary)] lg:inline-flex"
-          >
-            <FaBowlingBall aria-hidden="true" className="text-[var(--accent-cyan)]" />
-            <span>{bowlingKnocked}/{TOTAL_BOWLING_PINS} · {bowlingScore}pt</span>
-            {(bowlingKnocked > 0 || bowlingScore > 0) && <FaRedo aria-hidden="true" className="text-[10px]" />}
-          </button>
-          {bestJump !== null && bestJump > 0 && (
-            <span
-              title="Best jump distance"
-              className="hidden rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg xl:inline-flex"
-            >
-              Jump {bestJump.toFixed(1)}m
-            </span>
-          )}
-          {raceActive ? (
-            <button
-              type="button"
-              onClick={cancelRace}
-              title="Click to cancel time trial"
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-cyan)]/70 bg-[var(--surface)] px-3 font-mono text-xs text-[var(--accent-cyan)] backdrop-blur-lg"
-            >
-              <FaFlagCheckered aria-hidden="true" />
-              {((elapsedMs || 0) / 1000).toFixed(1)}s · {raceCheckpoint}/{TOTAL_CHECKPOINTS}
-            </button>
-          ) : bestTime !== null ? (
-            <span
-              title="Best time trial"
-              className="hidden items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-lg md:inline-flex"
-            >
-              <FaFlagCheckered aria-hidden="true" className="text-amber-300" />
-              {(bestTime / 1000).toFixed(1)}s
-            </span>
-          ) : null}
           <button
             type="button"
             onClick={cycleDayPhase}
@@ -210,6 +146,22 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
           </button>
         </div>
       </div>
+
+      {/* Active time-trial timer (only shown when player explicitly starts a race) */}
+      {raceActive && (
+        <div className="pointer-events-auto mt-2 self-center">
+          <button
+            type="button"
+            onClick={cancelRace}
+            title="Click to cancel time trial"
+            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[var(--accent-cyan)]/70 bg-[var(--surface)] px-4 font-mono text-xs text-[var(--accent-cyan)] backdrop-blur-lg"
+          >
+            <FaFlagCheckered aria-hidden="true" />
+            {((elapsedMs || 0) / 1000).toFixed(1)}s · Gate {raceCheckpoint}/{TOTAL_CHECKPOINTS}
+            <span className="ml-1 text-[var(--text-secondary)]">Cancel</span>
+          </button>
+        </div>
+      )}
 
       {/* Compact mobile zone pills */}
       <nav
@@ -253,6 +205,7 @@ export default function WorldHUD({ readout }: WorldHUDProps) {
       <PortfolioPanel />
       <FastTravelOverlay />
       <GameToast />
+      <ProgressPanel open={progressOpen} onClose={() => setProgressOpen(false)} />
       <AchievementsPanel />
       <AudioManager />
 

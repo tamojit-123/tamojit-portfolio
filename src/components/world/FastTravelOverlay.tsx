@@ -3,7 +3,28 @@
 import { useEffect, useState } from 'react';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { getGroundedSpawnY } from './vehicles/vehicleMetrics';
-import { WORLD_ZONES } from './worldZones';
+import { WORLD_ZONES, type WorldZone } from './worldZones';
+
+const OPEN_SIDE_OFFSET = 5.0;
+
+/**
+ * Computes the travel spawn on the open approach side of a zone (facing its
+ * pavilion landmark) so the third-person camera sits unobstructed behind the rover.
+ */
+export function getZoneTravelSpawn(zone: WorldZone) {
+  const [x, z] = zone.position;
+  // Points from the zone center toward the open central spawn clearing (0, 0)
+  const angle = Math.atan2(-x, -z);
+  const spawnX = x + Math.sin(angle) * OPEN_SIDE_OFFSET;
+  const spawnZ = z + Math.cos(angle) * OPEN_SIDE_OFFSET;
+  return {
+    x: spawnX,
+    y: getGroundedSpawnY(spawnX, spawnZ),
+    z: spawnZ,
+    // Player forward is (-sin(yaw), -cos(yaw)), so yaw = angle faces the pavilion
+    yaw: angle,
+  };
+}
 
 export default function FastTravelOverlay() {
   const teleportZoneId = useWorldStore((state) => state.teleportZoneId);
@@ -18,13 +39,7 @@ export default function FastTravelOverlay() {
     const midTimer = window.setTimeout(() => {
       const zone = WORLD_ZONES.find((z) => z.id === teleportZoneId);
       if (zone) {
-        const angle = Math.atan2(-zone.position[0], -zone.position[1]);
-        executeTeleport({
-          x: zone.position[0],
-          y: getGroundedSpawnY(zone.position[0], zone.position[1]),
-          z: zone.position[1],
-          yaw: angle + Math.PI,
-        });
+        executeTeleport(getZoneTravelSpawn(zone));
       }
       setPhase('out');
     }, 260);

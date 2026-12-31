@@ -78,23 +78,25 @@ export default function CollectiblesAndRace({
       }
     }
 
-    const targetIdx = game.raceActive ? game.raceCheckpoint : 0;
-    const activeGate = RACE_CHECKPOINTS[targetIdx];
-    const mesh = gateRefs.current[targetIdx];
-    if (mesh) {
-      const s = 1 + Math.sin(t * 4.5) * 0.05;
-      mesh.scale.set(s, s, 1);
-    }
+    if (game.raceActive) {
+      const targetIdx = game.raceCheckpoint;
+      const activeGate = RACE_CHECKPOINTS[targetIdx];
+      const mesh = gateRefs.current[targetIdx];
+      if (mesh) {
+        const s = 1 + Math.sin(t * 4.5) * 0.05;
+        mesh.scale.set(s, s, 1);
+      }
 
-    if (activeGate && Math.hypot(px - activeGate.x, pz - activeGate.z) < 5.6) {
-      const res = game.advanceCheckpoint(targetIdx);
-      if (res.advanced) {
-        worldLiveState.checkpointCounter += 1;
+      if (activeGate && Math.hypot(px - activeGate.x, pz - activeGate.z) < 5.6) {
+        const res = game.advanceCheckpoint(targetIdx);
+        if (res.advanced) {
+          worldLiveState.checkpointCounter += 1;
+        }
       }
     }
   });
 
-  const activeGateIndex = raceActive ? raceCheckpoint : 0;
+  const activeGateIndex = raceActive ? raceCheckpoint : -1;
 
   return (
     <group>
