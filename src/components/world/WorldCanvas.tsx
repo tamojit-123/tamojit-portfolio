@@ -12,6 +12,7 @@ import CameraRig from './CameraRig';
 import NatureProps from './environments/NatureProps';
 import NatureFoliage from './environments/NatureFoliage';
 import NatureWater from './environments/NatureWater';
+import FallsDeck from './environments/FallsDeck';
 import NatureWildlife from './environments/NatureWildlife';
 import WorldInteractions from './environments/WorldInteractions';
 import CollectiblesAndRace from './environments/CollectiblesAndRace';
@@ -33,6 +34,9 @@ interface WorldCanvasProps {
 
 export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   const dayPhase = useWorldStore((state) => state.dayPhase);
+  const quality = useWorldStore((state) => state.quality);
+  const qualityAuto = useWorldStore((state) => state.qualityAuto);
+  const setQuality = useWorldStore((state) => state.setQuality);
   const isNight = dayPhase === 'night';
   const isDusk = dayPhase === 'dusk';
 
@@ -41,8 +45,9 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   const playerYawRef = useRef(0);
   const playerSpeedRef = useRef(0);
   const [pageHidden, setPageHidden] = useState(false);
-  const [dpr, setDpr] = useState(1.5);
   const [contextLost, setContextLost] = useState(false);
+  const dpr = quality === 'high' ? 1.5 : quality === 'medium' ? 1.25 : 1;
+  const shadowSize = quality === 'high' ? 2048 : quality === 'medium' ? 1024 : 512;
 
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -101,8 +106,15 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
         }}
       >
         <PerformanceMonitor
-          onIncline={() => setDpr(1.75)}
-          onDecline={() => setDpr(1)}
+          onIncline={() => {
+            if (qualityAuto) setQuality('high', false);
+          }}
+          onDecline={() => {
+            if (qualityAuto) setQuality('low', false);
+          }}
+          onFallback={() => {
+            if (qualityAuto) setQuality('low', false);
+          }}
         />
         <SkyDome />
         <fog attach="fog" args={[fogColor, 110, 320]} />
@@ -119,7 +131,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
           intensity={isNight ? 0.72 : isDusk ? 1.55 : 2.2}
           color={isNight ? '#cbd5e1' : isDusk ? '#fb923c' : '#fff3cf'}
           castShadow
-          shadow-mapSize={[1024, 1024]}
+          shadow-mapSize={[shadowSize, shadowSize]}
           shadow-camera-left={-95}
           shadow-camera-right={95}
           shadow-camera-top={95}
@@ -143,6 +155,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
             <NatureProps visible />
             <NatureFoliage visible />
             <NatureWater visible />
+            <FallsDeck visible />
             <NatureWildlife visible />
             <WorldInteractions />
             <CollectiblesAndRace playerPosRef={playerPosRef} />

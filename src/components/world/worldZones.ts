@@ -39,7 +39,7 @@ const RAW_ZONES: Array<Omit<WorldZone, 'elevation'>> = [
     id: 'projects',
     label: 'Selected Projects',
     shortLabel: 'Projects',
-    position: [68, 66],
+    position: [24, 14],
     radius: 7.0,
     color: '#f59e0b',
   },
