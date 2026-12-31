@@ -21,6 +21,7 @@ import MiniGames from './environments/MiniGames';
 import ZoneBeacons from './ZoneBeacons';
 import SkyDome from './SkyDome';
 import WaterEffects from './WaterEffects';
+import { applySoftPcfShadowPatch } from './environments/softShadows';
 import {
   CAMERA_BASE_FOV,
   CAMERA_DISTANCE,
@@ -48,6 +49,14 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   const [contextLost, setContextLost] = useState(false);
   const dpr = quality === 'high' ? 1.5 : quality === 'medium' ? 1.25 : 1;
   const shadowSize = quality === 'high' ? 2048 : quality === 'medium' ? 1024 : 512;
+  const shadowRadius = quality === 'high' ? 4.2 : quality === 'medium' ? 2.6 : 1.5;
+
+  // Apply three 0.184-compatible 12-tap Vogel-disk soft shadow patch for High quality
+  useEffect(() => {
+    if (quality === 'high') {
+      applySoftPcfShadowPatch();
+    }
+  }, [quality]);
 
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -82,7 +91,7 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
   return (
     <div className="fixed inset-0 h-full w-full">
       <Canvas
-        shadows
+        shadows="percentage"
         dpr={dpr}
         frameloop={pageHidden ? 'never' : 'always'}
         camera={{
@@ -132,6 +141,9 @@ export default function WorldCanvas({ onReadout }: WorldCanvasProps) {
           color={isNight ? '#cbd5e1' : isDusk ? '#fb923c' : '#fff3cf'}
           castShadow
           shadow-mapSize={[shadowSize, shadowSize]}
+          shadow-radius={shadowRadius}
+          shadow-bias={-0.0004}
+          shadow-normalBias={0.04}
           shadow-camera-left={-95}
           shadow-camera-right={95}
           shadow-camera-top={95}
