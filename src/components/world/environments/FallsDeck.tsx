@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { getTerrainHeight } from '../terrainHeight';
 import { FALLS_DECK_CENTER, LAKE_CENTER } from '../worldObstacles';
 import { createFractalTreeVariants } from './proceduralTrees';
+import FallsFoliage, { type WorldLeafAnchor } from './FallsFoliage';
 
 const DECK_WIDTH = 8.4; // X extent
 const DECK_DEPTH = 10.4; // Z extent
@@ -58,6 +59,28 @@ export default function FallsDeck({ visible }: { visible: boolean }) {
   const treeVariants = useMemo(() => createFractalTreeVariants([101, 207, 319], 4), []);
   const woodRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
   const canopyRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
+
+  // Compute world-space branch tips for alpha-masked leaf cards (Effect #3)
+  const leafAnchors = useMemo<WorldLeafAnchor[]>(() => {
+    const anchors: WorldLeafAnchor[] = [];
+    const rotMat = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    for (const tree of HERO_TREES) {
+      const ty = getTerrainHeight(tree.x, tree.z) - 0.15;
+      rotMat.makeRotationY(tree.rotY);
+      const variant = treeVariants[tree.variant];
+      for (const tip of variant.tips) {
+        pos.copy(tip.position).applyMatrix4(rotMat).multiplyScalar(tree.scale);
+        anchors.push({
+          x: tree.x + pos.x,
+          y: ty + pos.y,
+          z: tree.z + pos.z,
+          scale: tip.scale * tree.scale,
+        });
+      }
+    }
+    return anchors;
+  }, [treeVariants]);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
@@ -143,6 +166,9 @@ export default function FallsDeck({ visible }: { visible: boolean }) {
           </instancedMesh>
         </group>
       ))}
+
+      {/* Alpha-masked leaf cards, ferns, and cliff vines with shadow cut-outs & wind */}
+      <FallsFoliage visible={visible} leafAnchors={leafAnchors} />
 
       {/* Simple trunk colliders for hero fractal trees */}
       {visible && (
