@@ -9,6 +9,7 @@ import { deterministicRange } from '@/lib/deterministic';
 import { getTerrainHeight } from '../terrainHeight';
 import { LAKE_CENTER, WATERFALL_POS } from '../worldObstacles';
 import { NATURE_MODEL_PATHS, applyNaturalPalette } from './natureGltf';
+import { createDisplacedCliffGeometry } from './proceduralCliff';
 
 const MIST_COUNT = 42;
 
@@ -65,14 +66,55 @@ export default function NatureWater({ visible }: { visible: boolean }) {
     return geo;
   }, [lakeY]);
 
+  const cliffGeos = useMemo(() => {
+    return {
+      main: createDisplacedCliffGeometry(6.2, 4, {
+        seed: 11,
+        amp: 0.26,
+        crackAmp: 0.16,
+        freq: 0.36,
+        squashX: 1.08,
+        squashY: 1.02,
+        squashZ: 0.88,
+        flattenTop: true,
+        mossStrength: 0.82,
+      }),
+      left: createDisplacedCliffGeometry(3.8, 3, {
+        seed: 23,
+        amp: 0.28,
+        crackAmp: 0.15,
+        freq: 0.45,
+        squashX: 1.05,
+        squashY: 0.96,
+        squashZ: 0.92,
+        flattenTop: true,
+        mossStrength: 0.72,
+      }),
+      right: createDisplacedCliffGeometry(3.8, 3, {
+        seed: 37,
+        amp: 0.25,
+        crackAmp: 0.17,
+        freq: 0.44,
+        squashX: 1.12,
+        squashY: 0.94,
+        squashZ: 0.9,
+        flattenTop: true,
+        mossStrength: 0.76,
+      }),
+    };
+  }, []);
+
   useEffect(() => {
     return () => {
       mistGeo.dispose();
+      cliffGeos.main.dispose();
+      cliffGeos.left.dispose();
+      cliffGeos.right.dispose();
       for (const mat of bridgeMaterials) {
         mat.dispose();
       }
     };
-  }, [mistGeo, bridgeMaterials]);
+  }, [mistGeo, cliffGeos, bridgeMaterials]);
 
   useFrame((state, delta) => {
     if (!visible) return;
@@ -152,18 +194,15 @@ export default function NatureWater({ visible }: { visible: boolean }) {
 
       {/* Rocky waterfall cliff & cascading water sheet */}
       <group position={[WATERFALL_POS.x, lakeY, WATERFALL_POS.z]}>
-        {/* Cliff shelf behind waterfall */}
-        <mesh position={[0, 4.2, -2.5]} castShadow receiveShadow>
-          <dodecahedronGeometry args={[6.2, 1]} />
-          <meshStandardMaterial color="#5d665e" roughness={0.95} />
+        {/* Displaced cracked-rock cliff shelf behind waterfall */}
+        <mesh geometry={cliffGeos.main} position={[0, 4.2, -2.5]} castShadow receiveShadow>
+          <meshStandardMaterial vertexColors roughness={0.93} metalness={0.04} />
         </mesh>
-        <mesh position={[-4.5, 2.8, -1.6]} castShadow receiveShadow>
-          <dodecahedronGeometry args={[3.8, 0]} />
-          <meshStandardMaterial color="#677067" roughness={0.95} />
+        <mesh geometry={cliffGeos.left} position={[-4.5, 2.8, -1.6]} castShadow receiveShadow>
+          <meshStandardMaterial vertexColors roughness={0.94} metalness={0.04} />
         </mesh>
-        <mesh position={[4.5, 2.8, -1.6]} castShadow receiveShadow>
-          <dodecahedronGeometry args={[3.8, 0]} />
-          <meshStandardMaterial color="#677067" roughness={0.95} />
+        <mesh geometry={cliffGeos.right} position={[4.5, 2.8, -1.6]} castShadow receiveShadow>
+          <meshStandardMaterial vertexColors roughness={0.94} metalness={0.04} />
         </mesh>
 
         {/* Falling water sheet */}
