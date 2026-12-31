@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { deterministicRange } from '@/lib/deterministic';
 import { useWorldStore } from '@/stores/useWorldStore';
 import { worldLiveState } from './worldLiveState';
+import { createDisplacedCliffGeometry } from './environments/proceduralCliff';
 
 const SKY_VERTEX = /* glsl */ `
   varying vec3 vWorldPosition;
@@ -80,6 +81,51 @@ export default function SkyDome() {
       }),
     []
   );
+
+  const mountainGeos = useMemo(() => {
+    const createPeak = (seed: number, snow: boolean) => {
+      const geo = createDisplacedCliffGeometry(1, 3, {
+        seed,
+        amp: 0.34,
+        crackAmp: 0.18,
+        freq: 1.8,
+        squashX: 1.0,
+        squashY: 1.12,
+        squashZ: 1.0,
+        flattenTop: false,
+        mossStrength: 0.45,
+      });
+      if (snow) {
+        const pos = geo.attributes.position as THREE.BufferAttribute;
+        const col = geo.attributes.color as THREE.BufferAttribute;
+        const snowColor = new THREE.Color('#eef2f6');
+        const temp = new THREE.Color();
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          if (y > 0.32) {
+            const t = Math.min(1, (y - 0.32) / 0.55);
+            temp.setRGB(col.getX(i), col.getY(i), col.getZ(i)).lerp(snowColor, t * 0.92);
+            col.setXYZ(i, temp.r, temp.g, temp.b);
+          }
+        }
+        col.needsUpdate = true;
+      }
+      return geo;
+    };
+
+    return [
+      createPeak(201, false),
+      createPeak(307, false),
+      createPeak(419, true),
+      createPeak(523, true),
+    ];
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      mountainGeos.forEach((g) => g.dispose());
+    };
+  }, [mountainGeos]);
 
   const clouds = useMemo<CloudSpec[]>(() => {
     return Array.from({ length: 18 }, (_, i) => ({
@@ -162,21 +208,21 @@ export default function SkyDome() {
         <sphereGeometry args={[480, 24, 16]} />
       </mesh>
 
-      {/* Majestic low-poly mountain range surrounding the valley */}
-      {mountains.map((m, i) => (
-        <group key={`mtn-${i}`} position={[m.x, -4, m.z]} rotation={[0, m.rotY, 0]}>
-          <mesh position={[0, m.height / 2, 0]}>
-            <coneGeometry args={[m.radius, m.height, 6]} />
-            <meshStandardMaterial color={i % 2 === 0 ? '#4d6b53' : '#5b665f'} roughness={0.96} />
+      {/* Displaced low-poly mountain range surrounding the valley */}
+      {mountains.map((m, i) => {
+        const geo = m.snowCap ? mountainGeos[2 + (i % 2)] : mountainGeos[i % 2];
+        return (
+          <mesh
+            key={`mtn-${i}`}
+            geometry={geo}
+            position={[m.x, -4 + m.height * 0.34, m.z]}
+            rotation={[0, m.rotY, 0]}
+            scale={[m.radius * 0.95, m.height * 0.72, m.radius * 0.9]}
+          >
+            <meshStandardMaterial vertexColors roughness={0.95} metalness={0.02} />
           </mesh>
-          {m.snowCap && (
-            <mesh position={[0, m.height * 0.84, 0]}>
-              <coneGeometry args={[m.radius * 0.34, m.height * 0.34, 6]} />
-              <meshStandardMaterial color="#f1f5f9" roughness={0.9} />
-            </mesh>
-          )}
-        </group>
-      ))}
+        );
+      })}
 
       <mesh ref={sunRef} position={[120, 140, -180]}>
         <sphereGeometry args={[20, 20, 20]} />
