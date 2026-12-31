@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { getTerrainHeight } from '../terrainHeight';
 import { FALLS_DECK_CENTER, LAKE_CENTER } from '../worldObstacles';
 import { createFractalTreeVariants } from './proceduralTrees';
+import { createProceduralSurfaceSet } from './proceduralSurfaceTextures';
 import FallsFoliage, { type WorldLeafAnchor } from './FallsFoliage';
 
 const DECK_WIDTH = 8.4; // X extent
@@ -57,6 +58,7 @@ export default function FallsDeck({ visible }: { visible: boolean }) {
   }, []);
 
   const treeVariants = useMemo(() => createFractalTreeVariants([101, 207, 319], 4), []);
+  const surfaces = useMemo(() => createProceduralSurfaceSet(), []);
   const woodRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
   const canopyRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
 
@@ -110,8 +112,9 @@ export default function FallsDeck({ visible }: { visible: boolean }) {
         v.wood.dispose();
         v.canopy.dispose();
       }
+      surfaces?.dispose();
     };
-  }, [treeVariants]);
+  }, [treeVariants, surfaces]);
 
   const rampRise = Math.max(0.2, deckY - westGroundY);
   const rampHyp = Math.hypot(RAMP_LENGTH, rampRise);
@@ -152,7 +155,13 @@ export default function FallsDeck({ visible }: { visible: boolean }) {
             castShadow
             receiveShadow
           >
-            <meshStandardMaterial vertexColors roughness={0.92} />
+            <meshStandardMaterial
+              vertexColors
+              map={surfaces?.bark.map}
+              bumpMap={surfaces?.bark.bumpMap}
+              bumpScale={0.04}
+              roughness={0.92}
+            />
           </instancedMesh>
           <instancedMesh
             ref={(el) => {
@@ -206,17 +215,35 @@ export default function FallsDeck({ visible }: { visible: boolean }) {
         {/* Main wooden deck platform */}
         <mesh position={[0, -DECK_THICKNESS / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[DECK_WIDTH, DECK_THICKNESS, DECK_DEPTH]} />
-          <meshStandardMaterial color="#8b5e3c" roughness={0.86} />
+          <meshStandardMaterial
+            color="#d8b496"
+            map={surfaces?.wood.map}
+            bumpMap={surfaces?.wood.bumpMap}
+            bumpScale={0.03}
+            roughness={0.86}
+          />
         </mesh>
 
         {/* Subtle plank trim strips along the edges */}
         <mesh position={[DECK_WIDTH / 2 - 0.12, 0.02, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.24, 0.08, DECK_DEPTH + 0.1]} />
-          <meshStandardMaterial color="#5c3d28" roughness={0.9} />
+          <meshStandardMaterial
+            color="#9e7454"
+            map={surfaces?.wood.map}
+            bumpMap={surfaces?.wood.bumpMap}
+            bumpScale={0.025}
+            roughness={0.9}
+          />
         </mesh>
         <mesh position={[-DECK_WIDTH / 2 + 0.12, 0.02, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.24, 0.08, DECK_DEPTH + 0.1]} />
-          <meshStandardMaterial color="#5c3d28" roughness={0.9} />
+          <meshStandardMaterial
+            color="#9e7454"
+            map={surfaces?.wood.map}
+            bumpMap={surfaces?.wood.bumpMap}
+            bumpScale={0.025}
+            roughness={0.9}
+          />
         </mesh>
 
         {/* West-side approach ramp connecting Projects zone terrace to the deck */}
@@ -227,14 +254,50 @@ export default function FallsDeck({ visible }: { visible: boolean }) {
           receiveShadow
         >
           <boxGeometry args={[rampHyp, 0.28, 4.4]} />
-          <meshStandardMaterial color="#7d5334" roughness={0.88} />
+          <meshStandardMaterial
+            color="#c7a07e"
+            map={surfaces?.wood.map}
+            bumpMap={surfaces?.wood.bumpMap}
+            bumpScale={0.03}
+            roughness={0.88}
+          />
         </mesh>
 
         {/* Structural support pilings down into the bank/pool */}
         {SUPPORT_OFFSETS.map(([sx, sz], i) => (
-          <mesh key={`pile-${i}`} position={[sx, -1.9, sz]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.24, 0.28, 3.6, 8]} />
-            <meshStandardMaterial color="#4a3220" roughness={0.95} />
+          <group key={`pile-${i}`} position={[sx, -1.9, sz]}>
+            <mesh castShadow receiveShadow>
+              <cylinderGeometry args={[0.24, 0.28, 3.6, 8]} />
+              <meshStandardMaterial
+                color="#b09278"
+                map={surfaces?.bark.map}
+                bumpMap={surfaces?.bark.bumpMap}
+                bumpScale={0.04}
+                roughness={0.95}
+              />
+            </mesh>
+            {/* Damp moss collar at the waterline */}
+            <mesh position={[0, 0.65, 0]} receiveShadow>
+              <cylinderGeometry args={[0.27, 0.29, 0.55, 8]} />
+              <meshStandardMaterial map={surfaces?.moss} color="#7ea862" roughness={0.95} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Damp moss cushions along the outer pool-facing deck edge */}
+        {[
+          [DECK_WIDTH / 2 - 0.45, -3.4, 0.85, 0.24],
+          [DECK_WIDTH / 2 - 0.55, 2.8, 0.95, 0.26],
+          [DECK_WIDTH / 2 - 0.4, 0.4, 0.72, 0.2],
+        ].map(([mx, mz, mr, mh], i) => (
+          <mesh
+            key={`moss-pad-${i}`}
+            position={[mx, 0.02, mz]}
+            scale={[1, mh / mr, 1.35]}
+            receiveShadow
+          >
+            <dodecahedronGeometry args={[mr, 1]} />
+            <meshStandardMaterial map={surfaces?.moss} color="#82ab64" roughness={0.96} />
           </mesh>
         ))}
 
