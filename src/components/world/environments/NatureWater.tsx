@@ -5,24 +5,82 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
+import { Water } from 'three/examples/jsm/objects/Water2.js';
 import { deterministicRange } from '@/lib/deterministic';
+import { useWorldStore } from '@/stores/useWorldStore';
 import { getTerrainHeight } from '../terrainHeight';
 import { LAKE_CENTER, WATERFALL_POS } from '../worldObstacles';
 import { NATURE_MODEL_PATHS, applyNaturalPalette } from './natureGltf';
 import { createDisplacedCliffGeometry } from './proceduralCliff';
+import { createPoolFlowMap, createWaterNormalMap } from './proceduralWaterTextures';
 
 const MIST_COUNT = 42;
 
 export default function NatureWater({ visible }: { visible: boolean }) {
+  const quality = useWorldStore((state) => state.quality);
   const { scene: bridgeScene } = useGLTF(NATURE_MODEL_PATHS.bridgeWood);
   const lakeMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const fallMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const edgeFoamMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const mistRef = useRef<THREE.Points>(null);
 
   const lakeY = useMemo(() => {
     const terrainAtLake = getTerrainHeight(LAKE_CENTER.x, LAKE_CENTER.z);
     return Math.max(-1.0, terrainAtLake + 0.35);
   }, []);
+
+  // Reflective Water2 pool with procedural flow map (High: 512, Medium: 256, Low: disabled)
+  const reflectivePool = useMemo(() => {
+    if (quality === 'low') return null;
+    const flowMap = createPoolFlowMap(128);
+    const normalMap0 = createWaterNormalMap(13, 128);
+    const normalMap1 = createWaterNormalMap(59, 128);
+    if (!flowMap || !normalMap0 || !normalMap1) {
+      flowMap?.dispose();
+      normalMap0?.dispose();
+      normalMap1?.dispose();
+      return null;
+    }
+
+    const size = quality === 'high' ? 512 : 256;
+    const geo = new THREE.CircleGeometry(LAKE_CENTER.radius, 48);
+    geo.computeBoundingSphere();
+
+    const water = new Water(geo, {
+      color: '#48a4bc',
+      scale: 2.2,
+      flowDirection: new THREE.Vector2(0, -1),
+      flowSpeed: 0.045,
+      reflectivity: 0.38,
+      textureWidth: size,
+      textureHeight: size,
+      flowMap,
+      normalMap0,
+      normalMap1,
+    });
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(LAKE_CENTER.x, lakeY + 0.02, LAKE_CENTER.z);
+    // Frustum culling pauses planar reflection automatically when the pool is off-screen
+    water.frustumCulled = true;
+
+    return { water, geo, flowMap, normalMap0, normalMap1 };
+  }, [quality, lakeY]);
+
+  useEffect(() => {
+    if (!reflectivePool) return;
+    return () => {
+      reflectivePool.geo.dispose();
+      reflectivePool.flowMap.dispose();
+      reflectivePool.normalMap0.dispose();
+      reflectivePool.normalMap1.dispose();
+      const mat = reflectivePool.water.material;
+      if (Array.isArray(mat)) {
+        mat.forEach((m) => m.dispose());
+      } else {
+        mat.dispose();
+      }
+    };
+  }, [reflectivePool]);
 
   const { bridgeClone, bridgeMaterials } = useMemo(() => {
     const clone = bridgeScene.clone(true);
@@ -127,6 +185,9 @@ export default function NatureWater({ visible }: { visible: boolean }) {
     if (fallMatRef.current) {
       fallMatRef.current.opacity = 0.72 + Math.sin(t * 6.5) * 0.1;
     }
+    if (edgeFoamMatRef.current) {
+      edgeFoamMatRef.current.opacity = 0.36 + Math.sin(t * 2.2) * 0.09;
+    }
 
     // Animate waterfall mist particles rising gently
     const posAttr = mistRef.current?.geometry.attributes.position as THREE.BufferAttribute | undefined;
@@ -161,16 +222,32 @@ export default function NatureWater({ visible }: { visible: boolean }) {
         </>
       )}
 
-      {/* Reflective alpine lake basin */}
-      <mesh position={[LAKE_CENTER.x, lakeY, LAKE_CENTER.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[LAKE_CENTER.radius, 40]} />
-        <meshStandardMaterial
-          ref={lakeMatRef}
-          color="#1e7898"
-          roughness={0.14}
-          metalness={0.55}
+      {/* Reflective Water2 alpine pool with flow map (falls back to simple mesh on Low) */}
+      {reflectivePool ? (
+        <primitive object={reflectivePool.water} />
+      ) : (
+        <mesh position={[LAKE_CENTER.x, lakeY, LAKE_CENTER.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[LAKE_CENTER.radius, 40]} />
+          <meshStandardMaterial
+            ref={lakeMatRef}
+            color="#1e7898"
+            roughness={0.14}
+            metalness={0.55}
+            transparent
+            opacity={0.86}
+          />
+        </mesh>
+      )}
+
+      {/* Subtle animated edge foam ring along the pool shoreline */}
+      <mesh position={[LAKE_CENTER.x, lakeY + 0.04, LAKE_CENTER.z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[LAKE_CENTER.radius - 0.9, LAKE_CENTER.radius + 0.15, 48]} />
+        <meshBasicMaterial
+          ref={edgeFoamMatRef}
+          color="#e0f2fe"
           transparent
-          opacity={0.86}
+          opacity={0.38}
+          depthWrite={false}
         />
       </mesh>
 
